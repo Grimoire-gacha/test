@@ -581,8 +581,9 @@
   <script>
     (function () {
       const GAS_URL = "https://script.google.com/macros/s/AKfycbyoj05pCO8gvAJwjL9FZOB67Y4xT1C3QTvvG0gsbf_lH9cvXeq6FTltORZ9vCam-9rT/exec";
-      const IMAGE_DIR = "./jpg_cards";
-      const VIDEO_DIR = "./videos";
+      const IMAGE_DIR = "https://github.io";
+const VIDEO_DIR = "https://github.io";
+
 
       const EXTERNAL_VIDEOS = {
         SSR: [
@@ -823,6 +824,9 @@
       }
 
       async function runPull(count) {
+                if (window.GachaSystem && !window.GachaSystem.tryConsumeForPull(count)) {
+          return;
+        }
         if (!poolLoaded) {
           await loadExternalPool();
         }
@@ -833,6 +837,9 @@
 
         pulls = [];
         for (let i = 0; i < count; i++) {
+                  if (window.GachaSystem) {
+          window.GachaSystem.recordPullResults(pulls);
+        }
           pulls.push(pickCard(count === 10 && i === 9));
         }
 
@@ -1039,5 +1046,6 @@
       };
     })();
   </script>
+    <script src="./gacha_system.js"></script>
 </body>
 </html>
