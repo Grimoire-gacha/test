@@ -283,8 +283,13 @@ targetBucket.cards[cName] = (targetBucket.cards[cName] || 0) + 1;
 saveData(state);
 }
 };
-window.addEventListener("DOMContentLoaded", () => {
-injectShopUI();
-updateUI();
-});
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", () => {
+      injectShopUI();
+      updateUI();
+    });
+  } else {
+    injectShopUI();
+    updateUI();
+  }
 })();
