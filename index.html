@@ -826,6 +826,7 @@ const VIDEO_DIR = "https://github.io";
             async function runPull(count) {
         if (phase !== "idle") return;
         phase = "starting";
+              resultShownForCurrentPull = false;
 
         if (window.GachaSystem && !window.GachaSystem.tryConsumeForPull(count)) {
           phase = "idle";
@@ -990,7 +991,11 @@ const VIDEO_DIR = "https://github.io";
         }
       }
 
+            let resultShownForCurrentPull = false;
+
       function finishToHomeAndShowResults() {
+        if (resultShownForCurrentPull) return;
+        resultShownForCurrentPull = true;
         stopVideo();
         phase = "idle";
         document.getElementById("singleStage").classList.remove("active");
