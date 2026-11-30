@@ -1341,9 +1341,11 @@ targetBucket.cards[cName] = (targetBucket.cards[cName] || 0) + 1;
 saveData(state);
 }
 };
-injectShopUI();
-updateUI();
-})();
+    setTimeout(function () {
+      injectShopUI();
+      updateUI();
+    }, 500);
+  })();
 </script>
       </body>
 </html>
