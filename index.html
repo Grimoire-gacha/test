@@ -890,9 +890,22 @@
 
 
       function pickCard(pullNumber, totalCount, bannerConfig) {
-        const ssr = pool.filter(x => x.rarity === "SSR");
-        const sr = pool.filter(x => x.rarity === "SR");
-        const r = pool.filter(x => x.rarity === "R");
+        let basePool = pool;
+        let applyCharFilterToRarity = false;
+
+        if (bannerConfig && Array.isArray(bannerConfig.targetChars) && bannerConfig.targetChars.length > 0) {
+          const scope = bannerConfig.targetCharScope || "全体";
+          if (scope === "全体") {
+            const filtered = pool.filter(c => bannerConfig.targetChars.some(tc => toNFC(c.name).includes(toNFC(tc))));
+            if (filtered.length > 0) basePool = filtered;
+          } else {
+            applyCharFilterToRarity = true;
+          }
+        }
+
+        const ssr = basePool.filter(x => x.rarity === "SSR");
+        const sr  = basePool.filter(x => x.rarity === "SR");
+        const r   = basePool.filter(x => x.rarity === "R");
 
         let ssrRate = (bannerConfig && typeof bannerConfig.ssrRate === "number") ? bannerConfig.ssrRate : 0.9;
         let srRate  = (bannerConfig && typeof bannerConfig.srRate === "number")  ? bannerConfig.srRate  : 2.0;
@@ -926,7 +939,16 @@
         else rarity = "R";
 
         const list = rarity === "SSR" ? ssr : (rarity === "SR" ? sr : r);
-        const target = list.length ? list : pool;
+        let target = list.length ? list : basePool;
+
+        if (applyCharFilterToRarity) {
+          const scope = bannerConfig.targetCharScope;
+          const shouldFilter = (scope === "SSRのみ" && rarity === "SSR") || (scope === "SR以上" && (rarity === "SSR" || rarity === "SR"));
+          if (shouldFilter) {
+            const charFiltered = target.filter(c => bannerConfig.targetChars.some(tc => toNFC(c.name).includes(toNFC(tc))));
+            if (charFiltered.length > 0) target = charFiltered;
+          }
+        }
 
         if (bannerConfig && Array.isArray(bannerConfig.pickups) && bannerConfig.pickups.length > 0) {
           const puCards = target.filter(c => bannerConfig.pickups.includes(toNFC(c.name)));
@@ -938,6 +960,7 @@
 
         return target[Math.floor(Math.random() * target.length)];
       }
+
 
       function getHighestRarity(items) {
         if (items.some(c => c.rarity === "SSR")) return "SSR";
@@ -977,7 +1000,7 @@
           window.GachaSystem.recordPullResults(pulls);
           if (bannerConfig && bannerConfig.boxId && bannerConfig.gachaType !== "ボックス本体") {
             const boxCount = (typeof bannerConfig.boxDrawCount === "number" && bannerConfig.boxDrawCount > 0) ? bannerConfig.boxDrawCount : count;
-            window.GachaSystem.drawBonusBox(bannerConfig.boxId, boxCount);
+            window.GachaSystem.drawBonusBox(bannerConfig.boxId, boxCount, pool, bannerConfig.boxLoop);
           } else if (window.GachaSystem.clearLastBoxResult) {
             window.GachaSystem.clearLastBoxResult();
           }
@@ -1279,6 +1302,7 @@
         ".grimoire-box-title { font-size: 13px; font-weight: 900; color: #60a5fa; }",
         ".grimoire-box-list { display: flex; flex-direction: column; gap: 4px; }",
         ".grimoire-box-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: #e2e8f0; }",
+        ".featured-red { color: #ef4444; font-weight: 900; }",
         ".grimoire-next-btn { width: 100%; margin-top: 10px; background: linear-gradient(180deg, #3b82f6, #1d4ed8); color: #fff; border: none; border-radius: 8px; padding: 8px; font-size: 12px; font-weight: 900; cursor: pointer; }",
         ".zero-red { color: #ef4444; font-weight: 900; }",
         ".gs-modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); z-index: 100; display: none; align-items: center; justify-content: center; padding: 14px; }",
@@ -1326,15 +1350,13 @@
       if (document.querySelector("header")) {
         header.appendChild(walletDiv);
       } else {
-        document.body.insertBefore(walletDiv, document.body.firstChild);
-      }
-
-      var defaultGachaBox = document.getElementById("gachaBox1");
+document.body.insertBefore(walletDiv, document.body.firstChild);
+}
+var defaultGachaBox = document.getElementById("gachaBox1");
 if (defaultGachaBox && !document.getElementById("dynamicGachaContainer")) {
 var dynContainer = Object.assign(el("div"), { id: "dynamicGachaContainer" });
 defaultGachaBox.parentNode.insertBefore(dynContainer, defaultGachaBox.nextSibling);
 }
-// 結果画面の下にグリモア箱の結果枠を追加
 var resultInlineBox = document.getElementById("resultInlineBox");
 if (resultInlineBox && !document.getElementById("grimoireResultBox")) {
 var gResBox = Object.assign(el("div", "grimoire-box-panel"), { id: "grimoireResultBox" });
@@ -1425,8 +1447,7 @@ resModal.classList.add("active");
 function formatRatioWithRedZero(current, total) {
 var span = document.createElement("span");
 if (current === 0) {
-var z = el("span", "zero-red", "0");
-span.append(z, "/" + total);
+span.append(el("span", "zero-red", "0"), "/" + total);
 } else {
 span.textContent = current + "/" + total;
 }
@@ -1453,15 +1474,41 @@ if (curStep > maxStep) curStep = maxStep;
 var items = allForBox.filter(function (b) { return b.step === curStep; });
 return { step: curStep, maxStep: maxStep, items: items, drawnMap: prog.drawn || {} };
 }
-function advanceBoxStep(boxId) {
+function advanceBoxStep(boxId, boxLoop) {
 var info = getBoxStepItems(boxId);
 if (info.step < info.maxStep) {
 state.boxProgress[boxId] = { step: info.step + 1, drawn: {} };
+} else if (boxLoop === "最終箱のみ" || boxLoop === "最終箱") {
+state.boxProgress[boxId] = { step: info.maxStep, drawn: {} };
+} else if (boxLoop === "全ループ") {
+state.boxProgress[boxId] = { step: 1, drawn: {} };
+}
 saveData(state);
 renderDynamicBanners();
 }
+function resolveBoxCardFromPool(item, cardPool) {
+if (!Array.isArray(cardPool) || !cardPool.length) return null;
+var t = item.type;
+var targetChar = String(item.itemId || "").normalize("NFC").trim();
+var candidates = [];
+if (t === "ランダムSSR") {
+candidates = cardPool.filter(function (c) { return c.rarity === "SSR"; });
+} else if (t === "ランダムSR") {
+candidates = cardPool.filter(function (c) { return c.rarity === "SR"; });
+} else if (t === "ランダムR") {
+candidates = cardPool.filter(function (c) { return c.rarity === "R"; });
+} else if (t === "キャラランダム" && targetChar) {
+candidates = cardPool.filter(function (c) { return String(c.name || "").normalize("NFC").includes(targetChar); });
+} else if (t === "キャラSSR" && targetChar) {
+candidates = cardPool.filter(function (c) { return c.rarity === "SSR" && String(c.name || "").normalize("NFC").includes(targetChar); });
+} else if (t === "キャラSR" && targetChar) {
+candidates = cardPool.filter(function (c) { return c.rarity === "SR" && String(c.name || "").normalize("NFC").includes(targetChar); });
 }
-function grantSingleItem(item) {
+if (!candidates.length) return null;
+return candidates[Math.floor(Math.random() * candidates.length)];
+}
+function grantSingleItem(item, cardPool) {
+var bucket = state.mode === "real" ? state.real : state.sim;
 if (item.type === "チケット" && item.itemId) {
 state.tickets[item.itemId] = (state.tickets[item.itemId] || 0) + item.amount;
 } else if (item.type === "ゴールド") {
@@ -1469,10 +1516,17 @@ state.gold += item.amount;
 } else if (item.type === "お金") {
 state.allowance += item.amount;
 } else if (item.type === "カード" && item.itemId) {
-var bucket = state.mode === "real" ? state.real : state.sim;
 var cName = String(item.itemId).normalize("NFC").trim();
 bucket.cards[cName] = (bucket.cards[cName] || 0) + item.amount;
+} else {
+var randomCard = resolveBoxCardFromPool(item, cardPool);
+if (randomCard) {
+var rName = String(randomCard.name || "").normalize("NFC").trim();
+bucket.cards[rName] = (bucket.cards[rName] || 0) + item.amount;
+return randomCard;
 }
+}
+return null;
 }
 function renderGrimoireResultBox() {
 var resBox = document.getElementById("grimoireResultBox");
@@ -1493,8 +1547,9 @@ resBox.appendChild(head);
 var listEl = el("div", "grimoire-box-list");
 lastBoxSummary.rows.forEach(function (row) {
 var line = el("div", "grimoire-box-row");
+var labelSpan = el("span", row.isFeatured ? "featured-red" : "", row.label);
 line.append(
-el("span", "", row.label),
+labelSpan,
 formatTransitionWithRedZero(row.before, row.after, row.total)
 );
 listEl.appendChild(line);
@@ -1561,10 +1616,15 @@ result.push(g);
 });
 Object.keys(groupedSteps).forEach(function (sId) {
 var steps = groupedSteps[sId].sort(function (a, b) { return a.stepNum - b.stepNum; });
-var curNum = state.stepProgress[sId] || steps[0].stepNum;
-var chosen = steps.find(function (s) { return s.stepNum === curNum; }) || steps[steps.length - 1];
+var curNum = state.stepProgress[sId] || steps.stepNum;
+if (curNum > steps[steps.length - 1].stepNum) {
+return;
+}
+var chosen = steps.find(function (s) { return s.stepNum === curNum; });
+if (chosen) {
 chosen._totalSteps = steps.length;
 result.push(chosen);
+}
 });
 return result;
 }
@@ -1584,6 +1644,10 @@ var isReal = state.mode === "real";
 list.forEach(function (g) {
 if (g.targetMode === "リアル" && !isReal) return;
 if (g.targetMode === "シミュ" && isReal) return;
+var pulledTimes = state.gachaCounts[g.id] || 0;
+if (isReal && typeof g.maxLimit === "number" && g.maxLimit > 0 && pulledTimes >= g.maxLimit) {
+return;
+}
 var ownedTickets = g.ticketName ? (state.tickets[g.ticketName] || 0) : 0;
 if (isReal && g.showCond === "チケット所持時のみ" && ownedTickets <= 0) {
 return;
@@ -1607,17 +1671,11 @@ var subTextEl = el("div", "", g.subDesc);
 subTextEl.style.cssText = "text-align:center; font-size:12px; color:#cbd5e1; line-height:1.6; margin-bottom:12px; white-space:pre-wrap; word-break:break-word;";
 box.appendChild(subTextEl);
 }
-var pulledTimes = state.gachaCounts[g.id] || 0;
-var isSoldOut = (typeof g.maxLimit === "number" && g.maxLimit > 0 && pulledTimes >= g.maxLimit);
 var effectiveCost = (pulledTimes === 0 && typeof g.firstCost === "number") ? g.firstCost : g.costGold;
 var isTicketGacha = g.ticketName && g.ticketCost > 0;
 var drawCount = g.pullCount || 10;
 if (isReal) {
-if (isSoldOut) {
-var soldMsg = el("div", "", "上限回数に達しました");
-soldMsg.style.cssText = "text-align:center; font-size:14px; font-weight:900; color:#94a3b8; padding:10px 0;";
-box.appendChild(soldMsg);
-} else if (isTicketGacha && (effectiveCost <= 0 || ownedTickets >= g.ticketCost)) {
+if (isTicketGacha && (effectiveCost <= 0 || ownedTickets >= g.ticketCost)) {
 var ticketInfo = el("div", "");
 ticketInfo.style.cssText = "text-align:center; font-size:13px; font-weight:800; line-height:1.7; margin-bottom:10px; color:#f8fafc;";
 ticketInfo.append(
@@ -1664,7 +1722,6 @@ btn10.onclick = function () { if (typeof runPull === "function") runPull(drawCou
 gridSim.append(btn1, btn10);
 box.appendChild(gridSim);
 }
-// ガチャボタンの下に「グリモア箱」の一覧枠を表示
 if (g.boxId) {
 var bInfo = getBoxStepItems(g.boxId);
 if (bInfo.items.length > 0) {
@@ -1684,17 +1741,19 @@ if (item.isFeatured && rem === 0) {
 featuredAllGone = true;
 }
 var row = el("div", "grimoire-box-row");
-var nameLabel = item.isFeatured ? ("【目玉】" + item.label) : item.label;
+var nameSpan = el("span", item.isFeatured ? "featured-red" : "", item.label);
 row.append(
-el("span", "", nameLabel),
+nameSpan,
 formatRatioWithRedZero(rem, item.total)
 );
 gBoxList.appendChild(row);
 });
 gBoxPanel.appendChild(gBoxList);
-if (featuredAllGone && bInfo.step < bInfo.maxStep) {
-var nextBoxBtn = Object.assign(el("button", "grimoire-next-btn", "目玉獲得済み！次の箱へ進む"), { type: "button" });
-nextBoxBtn.onclick = function () { advanceBoxStep(g.boxId); };
+var canAdvance = (bInfo.step < bInfo.maxStep) || (g.boxLoop === "最終箱のみ" || g.boxLoop === "最終箱" || g.boxLoop === "全ループ");
+if (featuredAllGone && canAdvance) {
+var btnText = (bInfo.step < bInfo.maxStep) ? "目玉獲得済み！次の箱へ進む" : "目玉獲得済み！箱をリセットする";
+var nextBoxBtn = Object.assign(el("button", "grimoire-next-btn", btnText), { type: "button" });
+nextBoxBtn.onclick = function () { advanceBoxStep(g.boxId, g.boxLoop); };
 gBoxPanel.appendChild(nextBoxBtn);
 }
 box.appendChild(gBoxPanel);
@@ -1795,7 +1854,7 @@ clearLastBoxResult: function () {
 lastBoxSummary = null;
 renderGrimoireResultBox();
 },
-drawBonusBox: function (boxId, drawCount) {
+drawBonusBox: function (boxId, drawCount, cardPool, boxLoop) {
 var bInfo = getBoxStepItems(boxId);
 if (!bInfo.items.length) return;
 var beforeMap = {};
@@ -1813,7 +1872,7 @@ for (var c = 0; c < rem; c++) bag.push(it);
 if (bag.length === 0) break;
 var picked = bag[Math.floor(Math.random() * bag.length)];
 bInfo.drawnMap[picked.index] = (bInfo.drawnMap[picked.index] || 0) + 1;
-grantSingleItem(picked);
+grantSingleItem(picked, cardPool);
 }
 var rows = [];
 var allEmpty = true;
@@ -1823,6 +1882,7 @@ var afterRem = Math.max(0, it.total - usedAfter);
 if (afterRem > 0) allEmpty = false;
 rows.push({
 label: it.label,
+isFeatured: it.isFeatured,
 before: beforeMap[it.index],
 after: afterRem,
 total: it.total
@@ -1833,8 +1893,16 @@ step: bInfo.step,
 maxStep: bInfo.maxStep,
 rows: rows
 };
-if (allEmpty && bInfo.step < bInfo.maxStep) {
+if (allEmpty) {
+if (bInfo.step < bInfo.maxStep) {
 state.boxProgress[boxId] = { step: bInfo.step + 1, drawn: {} };
+} else if (boxLoop === "最終箱のみ" || boxLoop === "最終箱") {
+state.boxProgress[boxId] = { step: bInfo.maxStep, drawn: {} };
+} else if (boxLoop === "全ループ") {
+state.boxProgress[boxId] = { step: 1, drawn: {} };
+} else {
+state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
+}
 } else {
 state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
 }
@@ -1856,23 +1924,37 @@ for (var c = 0; c < rem; c++) bag.push(it);
 if (bag.length === 0) break;
 var picked = bag[Math.floor(Math.random() * bag.length)];
 bInfo.drawnMap[picked.index] = (bInfo.drawnMap[picked.index] || 0) + 1;
+var resolvedCard = resolveBoxCardFromPool(picked, fallbackPool);
+if (resolvedCard) {
+drawnCards.push(resolvedCard);
+} else {
 var rarityGuess = (picked.type === "SSR" || picked.type === "SR" || picked.type === "R") ? picked.type : (picked.isFeatured ? "SSR" : "SR");
 var cardName = picked.itemId || picked.label;
 drawnCards.push({ rarity: rarityGuess, name: cardName });
+}
 }
 var allEmpty = true;
 bInfo.items.forEach(function (it) {
 var usedAfter = bInfo.drawnMap[it.index] || 0;
 if (Math.max(0, it.total - usedAfter) > 0) allEmpty = false;
 });
-if (allEmpty && bInfo.step < bInfo.maxStep) {
+var loopMode = bannerConfig.boxLoop || "";
+if (allEmpty) {
+if (bInfo.step < bInfo.maxStep) {
 state.boxProgress[bannerConfig.boxId] = { step: bInfo.step + 1, drawn: {} };
+} else if (loopMode === "最終箱のみ" || loopMode === "最終箱") {
+state.boxProgress[bannerConfig.boxId] = { step: bInfo.maxStep, drawn: {} };
+} else if (loopMode === "全ループ") {
+state.boxProgress[bannerConfig.boxId] = { step: 1, drawn: {} };
+} else {
+state.boxProgress[bannerConfig.boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
+}
 } else {
 state.boxProgress[bannerConfig.boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
 }
 saveData(state);
 renderDynamicBanners();
-return drawnCards.length ? drawnCards : [fallbackPool[0]];
+return drawnCards.length ? drawnCards : [fallbackPool];
 },
 tryConsumeForPull: function (count, bannerConfig) {
 if (state.mode !== "real") return true;
