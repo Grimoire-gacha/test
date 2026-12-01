@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ガチャシミュレーター</title>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <style>
     :root {
       --bg: #0d1017;
@@ -1803,49 +1806,67 @@ box.appendChild(gBoxPanel);
 container.appendChild(box);
 });
 }
-function loadAdminConfig() {
-if (typeof ADMIN_GAS_URL === "undefined" || !ADMIN_GAS_URL) return;
-fetch(ADMIN_GAS_URL + "?t=" + Date.now(), { cache: "no-store" })
-.then(function (res) { return res.json(); })
-.then(function (data) {
-if (data && data.ok) {
-adminData.gachas = Array.isArray(data.gachas) ? data.gachas : [];
-adminData.gifts = Array.isArray(data.gifts) ? data.gifts : [];
-adminData.boxes = Array.isArray(data.boxes) ? data.boxes : [];
-renderDynamicBanners();
-checkAutoGifts();
-}
-})
-.catch(function () {});
-}
-var selectedPack = null;
-function openConfirmDialog(pack) {
-selectedPack = pack;
-var box = document.getElementById("gsConfirmText");
-box.textContent = "";
-var t1 = el("div", "", pack.name + "（" + pack.price.toLocaleString() + "円）");
-t1.style.cssText = "font-size:18px; color:#0f172a; margin-bottom:8px;";
-var t2 = el("div", "", pack.gold.toLocaleString() + "ゴールド獲得");
-t2.style.cssText = "color:#d97706; margin-bottom:12px;";
-var t3 = el("div", "", "購入しますか？");
-box.append(t1, t2, t3);
-var confirmModal = document.getElementById("gsConfirmModal");
-confirmModal.classList.add("active");
-document.getElementById("gsConfirmYes").onclick = function () {
-confirmModal.classList.remove("active");
-if (!selectedPack) return;
-if (state.allowance < selectedPack.price) {
-showSimpleMessage("お金が足りません");
-return;
-}
-state.allowance -= selectedPack.price;
-state.gold += selectedPack.gold;
-state.real.totalSpent += selectedPack.price;
-saveData(state);
-updateUI();
-showSimpleMessage("購入しました！");
-};
-}
+    function loadAdminConfig() {
+      if (typeof ADMIN_GAS_URL === "undefined" || !ADMIN_GAS_URL) return;
+      fetch(ADMIN_GAS_URL + "?t=" + Date.now(), { cache: "no-store" })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data && data.ok) {
+            adminData.gachas = Array.isArray(data.gachas) ? data.gachas : [];
+            adminData.gifts = Array.isArray(data.gifts) ? data.gifts : [];
+            adminData.boxes = Array.isArray(data.boxes) ? data.boxes : [];
+            renderDynamicBanners();
+            checkAutoGifts();
+          }
+        })
+        .catch(function () {});
+    }
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") {
+        loadAdminConfig();
+      }
+    });
+
+    setInterval(function () {
+      if (document.visibilityState === "visible") {
+        loadAdminConfig();
+      }
+    }, 60000);
+
+    var selectedPack = null;
+
+    function openConfirmDialog(pack) {
+      selectedPack = pack;
+      var box = document.getElementById("gsConfirmText");
+      box.textContent = "";
+      var t1 = el("div", "", pack.name + "（" + pack.price.toLocaleString() + "円）");
+      t1.style.cssText = "font-size:18px; color:#0f172a; margin-bottom:8px;";
+      var t2 = el("div", "", pack.gold.toLocaleString() + "ゴールド獲得");
+      t2.style.cssText = "color:#d97706; margin-bottom:12px;";
+      var t3 = el("div", "", "購入しますか？");
+      box.append(t1, t2, t3);
+
+      var confirmModal = document.getElementById("gsConfirmModal");
+      confirmModal.classList.add("active");
+
+      document.getElementById("gsConfirmYes").onclick = function () {
+        confirmModal.classList.remove("active");
+        if (!selectedPack) return;
+
+        if (state.allowance < selectedPack.price) {
+          showSimpleMessage("お金が足りません");
+          return;
+        }
+
+        state.allowance -= selectedPack.price;
+        state.gold += selectedPack.gold;
+        state.real.totalSpent += selectedPack.price;
+        saveData(state);
+        updateUI();
+        showSimpleMessage("購入しました！");
+      };
+    }
 function switchMode(newMode) {
 state.mode = newMode;
 saveData(state);
