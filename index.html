@@ -587,19 +587,26 @@
       const GAS_URL = "https://script.google.com/macros/s/AKfycbwxkQPUl3FT68Zeo65sKUEc7TQQMxby8tshVIMg48KOeiIOHEf5SI9IK_7B4uf6FaWW/exec";
       const REAL_GAS_URL = "https://script.google.com/macros/s/AKfycbzgAKkw-rKFvmV635kbS4pfhHmkYgP7Nl_GtGA45t2Bdhc8ebeqOAFx6Fna9Qfs_BeA2A/exec";
 
-      function getActiveGasUrl() {
-        if (window.GachaSystem && window.GachaSystem.getState().mode === "real") {
-          return REAL_GAS_URL;
+      function isRealModeSaved() {
+        if (window.GachaSystem) {
+          return window.GachaSystem.getState().mode === "real";
         }
-        return GAS_URL;
+        try {
+          const saved = JSON.parse(localStorage.getItem("grimoire_gacha_save_v1") || "{}");
+          return saved.mode === "real";
+        } catch {
+          return false;
+        }
+      }
+
+      function getActiveGasUrl() {
+        return isRealModeSaved() ? REAL_GAS_URL : GAS_URL;
       }
 
       function getActiveLogStorageKey() {
-        if (window.GachaSystem && window.GachaSystem.getState().mode === "real") {
-          return "grimoire_rare_logs_real_v1";
-        }
-        return "grimoire_rare_logs_v1";
+        return isRealModeSaved() ? "grimoire_rare_logs_real_v1" : "grimoire_rare_logs_v1";
       }
+
 
       const IMAGE_DIR = "./jpg_cards";
       const VIDEO_DIR = "./videos";
@@ -1364,11 +1371,15 @@ updateUI();
 showSimpleMessage("購入しました！");
 };
 }
-function switchMode(newMode) {
-state.mode = newMode;
-saveData(state);
-updateUI();
-}
+    function switchMode(newMode) {
+      state.mode = newMode;
+      saveData(state);
+      updateUI();
+      if (window.reloadModeLogs) {
+        window.reloadModeLogs();
+      }
+    }
+
 function updateUI() {
 var elAllow = document.getElementById("uiAllowance");
 var elGold = document.getElementById("uiGold");
