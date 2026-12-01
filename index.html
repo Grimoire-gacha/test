@@ -1810,8 +1810,23 @@ container.appendChild(box);
         })
         .catch(function () {
           if (!adminData.gachas.length) {
-            var defaultBox = document.getElementById("gachaBox1");
-            if (defaultBox) defaultBox.style.display = "";
+            adminData.gachas = [{
+              id: "fallback_normal",
+              targetMode: "両方",
+              showCond: "常時",
+              title: "ノーマルガチャ",
+              pullCount: 10,
+              ssrRate: 0.9,
+              srRate: 2,
+              rRate: 97.1,
+              specialPullNums: "10",
+              g10SsrRate: 0.9,
+              g10SrRate: 99.1,
+              g10RRate: 0,
+              costGold: 3000,
+              desc: "SSR0.9% SR2% R97.1%\n10連目SR以上確定"
+            }];
+            renderDynamicBanners();
           }
         });
     }
