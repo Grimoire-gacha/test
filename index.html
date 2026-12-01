@@ -1212,11 +1212,10 @@
   </script>
   <script>
   (function () {
-    var ADMIN_GAS_URL = "https://script.google.com/macros/s/AKfycbxxwCC_QIUTG-wfC7aidb_60oz4LYduNJzJmGhCPwVyljo-b0KGX0B2t-FbEAx9mKXgyw/exec";
+    var ADMIN_GAS_URL = "https://google.com";
     var STORAGE_KEY = "grimoire_gacha_save_v1";
     var MONTHLY_ALLOWANCE = 50000;
     var DEFAULT_REAL_COST = 3000;
-
 
     var GOLD_PACKS = [
       { id: "D",  name: "ゴールドパックD",  price: 120,   gold: 120,   bonus: 0 },
@@ -1295,10 +1294,10 @@
         ".mode-toggle-btn.is-real .mode-toggle-thumb { left: 16px; }",
         ".wallet-pill { background: #121620; border: 1px solid #35405c; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 6px; color: #f6f8fc; }",
         ".wallet-plus-btn { background: linear-gradient(180deg, #38d9a9, #0ca678); color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 15px; font-weight: 900; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }",
-        ".code-open-btn { background: #1e293b; border: 1px solid #475569; color: #f8fafc; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 800; cursor: pointer; }",
+        ".bag-open-btn { background: #1e293b; border: 1px solid #475569; color: #f8fafc; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; cursor: pointer; }",
         ".dynamic-gacha-box { margin-top: 14px; }",
         ".dynamic-gacha-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }",
-        ".dynamic-gacha-title { font-size: 15px; font-weight: 900; color: #f8fafc; }",
+        ".dynamic-gacha-title { font-size: 16px; font-weight: 900; color: #f8fafc; }",
         ".grimoire-box-panel { background: #0f172a; border: 1px solid #3b82f6; border-radius: 10px; padding: 10px 12px; margin-top: 12px; }",
         ".grimoire-box-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #1e293b; }",
         ".grimoire-box-title { font-size: 13px; font-weight: 900; color: #60a5fa; }",
@@ -1318,8 +1317,12 @@
         ".gs-pack-title { font-size: 15px; font-weight: 900; color: #0f172a; margin-bottom: 3px; }",
         ".gs-pack-gold { font-size: 14px; font-weight: 800; color: #d97706; }",
         ".gs-bonus-badge { display: inline-block; background: #fa5252; color: #fff; font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 6px; margin-left: 6px; }",
-        ".gs-shop-footer { padding: 12px; background: #e2e8f0; display: flex; justify-content: center; border-top: 1px solid #cbd5e1; }",
+        ".gs-shop-footer { padding: 12px; background: #e2e8f0; display: flex; flex-direction: column; align-items: center; gap: 10px; border-top: 1px solid #cbd5e1; }",
+        ".gs-shop-code-btn { width: 100%; max-width: 280px; background: linear-gradient(180deg, #38d9a9, #0ca678); color: #fff; border: 2px solid #099268; border-radius: 999px; padding: 10px 20px; font-size: 15px; font-weight: 900; cursor: pointer; }",
         ".gs-close-btn { background: linear-gradient(180deg, #4dabf7, #1c7ed6); color: #fff; border: 2px solid #1864ab; border-radius: 999px; padding: 10px 44px; font-size: 16px; font-weight: 900; cursor: pointer; }",
+        ".gs-bag-item { background: #ffffff; border: 2px solid #cbd5e1; border-radius: 12px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 900; color: #0f172a; }",
+        ".gs-bag-count { color: #228be6; font-size: 16px; font-weight: 900; }",
+        ".gs-bag-empty { text-align: center; color: #64748b; font-size: 14px; font-weight: 800; padding: 28px 12px; }",
         ".gs-dialog-box { width: 100%; max-width: 380px; background: #ffffff; border: 4px solid #228be6; border-radius: 18px; overflow: hidden; color: #1e293b; text-align: center; }",
         ".gs-dialog-body { padding: 24px 18px 20px; font-size: 16px; font-weight: 900; line-height: 1.6; }",
         ".gs-dialog-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 18px 20px; }",
@@ -1333,38 +1336,35 @@
       var header = document.querySelector("header") || document.body;
       var walletDiv = el("div", "wallet-bar");
 
-      var codeBtn = Object.assign(el("button", "code-open-btn", "コード入力"), { id: "openCodeBtn", type: "button" });
-
       var toggleBtn = Object.assign(el("button", "mode-toggle-btn"), { id: "modeToggleBtn", type: "button" });
       var toggleLabel = Object.assign(el("span"), { id: "modeToggleLabel", textContent: "シミュレーター" });
       var toggleTrack = el("span", "mode-toggle-track");
       toggleTrack.appendChild(el("span", "mode-toggle-thumb"));
-      toggleBtn.append(toggleLabel, toggleTrack);
-
-      var pill1 = el("div", "wallet-pill");
-      pill1.append(Object.assign(el("span"), { id: "uiAllowance", textContent: "0" }), "円");
-
-      var pill2 = el("div", "wallet-pill");
-      var plusBtn = Object.assign(el("button", "wallet-plus-btn", "＋"), { id: "openShopBtn", type: "button" });
-      pill2.append(Object.assign(el("span"), { id: "uiGold", textContent: "0" }), "G ", plusBtn);
-
-      walletDiv.append(codeBtn, toggleBtn, pill1, pill2);
-      if (document.querySelector("header")) {
-        header.appendChild(walletDiv);
-      } else {
+toggleBtn.append(toggleLabel, toggleTrack);
+var pill1 = el("div", "wallet-pill");
+pill1.append(Object.assign(el("span"), { id: "uiAllowance", textContent: "0" }), "円");
+var bagBtn = Object.assign(el("button", "bag-open-btn", "持ち物"), { id: "openBagBtn", type: "button" });
+var pill2 = el("div", "wallet-pill");
+var plusBtn = Object.assign(el("button", "wallet-plus-btn", "＋"), { id: "openShopBtn", type: "button" });
+pill2.append(Object.assign(el("span"), { id: "uiGold", textContent: "0" }), "G ", plusBtn);
+walletDiv.append(toggleBtn, pill1, bagBtn, pill2);
+if (document.querySelector("header")) {
+header.appendChild(walletDiv);
+} else {
 document.body.insertBefore(walletDiv, document.body.firstChild);
 }
-      var defaultGachaBox = document.getElementById("gachaBox1") || document.querySelector("main .box, .wrap .box, .box");
-      if (defaultGachaBox && !document.getElementById("dynamicGachaContainer")) {
-        var dynContainer = Object.assign(el("div"), { id: "dynamicGachaContainer" });
-        defaultGachaBox.parentNode.insertBefore(dynContainer, defaultGachaBox.nextSibling);
-      }
+var defaultGachaBox = document.getElementById("gachaBox1") || document.querySelector("main .box, .wrap .box, .box");
+if (defaultGachaBox && !document.getElementById("dynamicGachaContainer")) {
+var dynContainer = Object.assign(el("div"), { id: "dynamicGachaContainer" });
+defaultGachaBox.parentNode.insertBefore(dynContainer, defaultGachaBox.nextSibling);
+}
 var resultInlineBox = document.getElementById("resultInlineBox");
 if (resultInlineBox && !document.getElementById("grimoireResultBox")) {
 var gResBox = Object.assign(el("div", "grimoire-box-panel"), { id: "grimoireResultBox" });
 gResBox.style.display = "none";
 resultInlineBox.appendChild(gResBox);
 }
+// ショップ（ゴールド購入）モーダル
 var shopModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsShopModal" });
 var shopWin = el("div", "gs-shop-window");
 var shopHead = el("div", "gs-shop-header");
@@ -1377,10 +1377,23 @@ subGold.append("所持ゴールド: ", Object.assign(el("strong"), { id: "shopGo
 shopSub.append(subAllow, subGold);
 var packListEl = Object.assign(el("div", "gs-pack-list"), { id: "gsPackList" });
 var shopFoot = el("div", "gs-shop-footer");
+var shopCodeBtn = Object.assign(el("button", "gs-shop-code-btn", "シリアルコード入力"), { id: "shopOpenCodeBtn", type: "button" });
 var closeShopBtn = Object.assign(el("button", "gs-close-btn", "閉じる"), { id: "closeShopBtn", type: "button" });
-shopFoot.appendChild(closeShopBtn);
+shopFoot.append(shopCodeBtn, closeShopBtn);
 shopWin.append(shopHead, shopSub, packListEl, shopFoot);
 shopModal.appendChild(shopWin);
+// 持ち物モーダル
+var bagModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsBagModal" });
+var bagWin = el("div", "gs-shop-window");
+var bagHead = el("div", "gs-shop-header");
+bagHead.appendChild(el("span", "", "持ち物"));
+var bagListEl = Object.assign(el("div", "gs-pack-list"), { id: "gsBagList" });
+var bagFoot = el("div", "gs-shop-footer");
+var closeBagBtn = Object.assign(el("button", "gs-close-btn", "閉じる"), { id: "closeBagBtn", type: "button" });
+bagFoot.appendChild(closeBagBtn);
+bagWin.append(bagHead, bagListEl, bagFoot);
+bagModal.appendChild(bagWin);
+// 購入確認モーダル
 var confirmModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsConfirmModal" });
 confirmModal.style.zIndex = "110";
 var confirmBox = el("div", "gs-dialog-box");
@@ -1393,6 +1406,7 @@ var btnYes = Object.assign(el("button", "gs-btn-yes", "はい"), { id: "gsConfir
 confirmBtns.append(btnNo, btnYes);
 confirmBox.append(confirmHead, confirmBody, confirmBtns);
 confirmModal.appendChild(confirmBox);
+// シリアルコード入力モーダル
 var codeModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsCodeModal" });
 codeModal.style.zIndex = "115";
 var codeBox = el("div", "gs-dialog-box");
@@ -1408,6 +1422,7 @@ var btnCodeSubmit = Object.assign(el("button", "gs-btn-yes", "受け取る"), { 
 codeBtns.append(btnCodeCancel, btnCodeSubmit);
 codeBox.append(codeHead, codeBody, codeBtns);
 codeModal.appendChild(codeBox);
+// シンプル結果モーダル
 var resultModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsResultModal" });
 resultModal.style.zIndex = "120";
 var resultBox = el("div", "gs-dialog-box");
@@ -1417,7 +1432,7 @@ var btnResClose = Object.assign(el("button", "gs-close-btn", "閉じる"), { id:
 resultBtns.appendChild(btnResClose);
 resultBox.append(resultBody, resultBtns);
 resultModal.appendChild(resultBox);
-document.body.append(shopModal, confirmModal, codeModal, resultModal);
+document.body.append(shopModal, bagModal, confirmModal, codeModal, resultModal);
 GOLD_PACKS.forEach(function (pack) {
 var btn = Object.assign(el("button", "gs-pack-card"), { type: "button" });
 var info = el("div", "gs-pack-info");
@@ -1433,12 +1448,39 @@ packListEl.appendChild(btn);
 });
 plusBtn.onclick = function () { updateUI(); shopModal.classList.add("active"); };
 closeShopBtn.onclick = function () { shopModal.classList.remove("active"); };
+bagBtn.onclick = function () { renderBagModal(); bagModal.classList.add("active"); };
+closeBagBtn.onclick = function () { bagModal.classList.remove("active"); };
 btnNo.onclick = function () { confirmModal.classList.remove("active"); };
 btnResClose.onclick = function () { resultModal.classList.remove("active"); };
-codeBtn.onclick = function () { codeInput.value = ""; codeModal.classList.add("active"); };
+shopCodeBtn.onclick = function () {
+shopModal.classList.remove("active");
+codeInput.value = "";
+codeModal.classList.add("active");
+};
 btnCodeCancel.onclick = function () { codeModal.classList.remove("active"); };
 btnCodeSubmit.onclick = function () { redeemSerialCode(codeInput.value.trim()); };
 toggleBtn.onclick = function () { switchMode(state.mode === "sim" ? "real" : "sim"); };
+}
+function renderBagModal() {
+var listEl = document.getElementById("gsBagList");
+if (!listEl) return;
+listEl.textContent = "";
+var ticketKeys = Object.keys(state.tickets || {}).filter(function (name) {
+return (state.tickets[name] || 0) > 0;
+});
+if (ticketKeys.length === 0) {
+listEl.appendChild(el("div", "gs-bag-empty", "現在所持しているチケット・アイテムはありません"));
+return;
+}
+ticketKeys.forEach(function (name) {
+var count = state.tickets[name];
+var row = el("div", "gs-bag-item");
+row.append(
+el("span", "", name),
+el("span", "gs-bag-count", count.toLocaleString() + "枚")
+);
+listEl.appendChild(row);
+});
 }
 function showSimpleMessage(msg) {
 var resBox = document.getElementById("gsResultText");
@@ -1604,48 +1646,44 @@ return;
 applyGiftReward(found);
 showSimpleMessage(found.message || "特典を受け取りました！");
 }
-    function getActiveGachaList() {
-      var rawList = adminData.gachas || [];
-      var groupedSteps = {};
-      var result = [];
-
-      rawList.forEach(function (g) {
-        if (g.stepId) {
-          if (!groupedSteps[g.stepId]) groupedSteps[g.stepId] = [];
-          groupedSteps[g.stepId].push(g);
-        } else {
-          result.push(g);
-        }
-      });
-
-      Object.keys(groupedSteps).forEach(function (sId) {
-        var steps = groupedSteps[sId].sort(function (a, b) { return a.stepNum - b.stepNum; });
-        var firstNum = steps[0] ? steps[0].stepNum : 1;
-        var lastNum = steps[steps.length - 1] ? steps[steps.length - 1].stepNum : 1;
-        var curNum = state.stepProgress[sId] || firstNum;
-        if (curNum > lastNum) {
-          return;
-        }
-        var chosen = steps.find(function (s) { return s.stepNum === curNum; });
-        if (chosen) {
-          chosen._totalSteps = steps.length;
-          result.push(chosen);
-        }
-      });
-
-      return result;
-    }
-    function renderDynamicBanners() {
-      var container = document.getElementById("dynamicGachaContainer");
-      var defaultBox = document.getElementById("gachaBox1") || document.querySelector("main .box, .wrap .box, .box");
-      if (!container) return;
-
-      var list = getActiveGachaList();
-      if (list.length === 0) {
-        if (defaultBox) defaultBox.style.display = "";
-        container.textContent = "";
-        return;
-      }
+function getActiveGachaList() {
+var rawList = adminData.gachas || [];
+var groupedSteps = {};
+var result = [];
+rawList.forEach(function (g) {
+if (g.stepId) {
+if (!groupedSteps[g.stepId]) groupedSteps[g.stepId] = [];
+groupedSteps[g.stepId].push(g);
+} else {
+result.push(g);
+}
+});
+Object.keys(groupedSteps).forEach(function (sId) {
+var steps = groupedSteps[sId].sort(function (a, b) { return a.stepNum - b.stepNum; });
+var firstNum = steps ? steps.stepNum : 1;
+var lastNum = steps[steps.length - 1] ? steps[steps.length - 1].stepNum : 1;
+var curNum = state.stepProgress[sId] || firstNum;
+if (curNum > lastNum) {
+return;
+}
+var chosen = steps.find(function (s) { return s.stepNum === curNum; });
+if (chosen) {
+chosen._totalSteps = steps.length;
+result.push(chosen);
+}
+});
+return result;
+}
+function renderDynamicBanners() {
+var container = document.getElementById("dynamicGachaContainer");
+var defaultBox = document.getElementById("gachaBox1") || document.querySelector("main .box, .wrap .box, .box");
+if (!container) return;
+var list = getActiveGachaList();
+if (list.length === 0) {
+if (defaultBox) defaultBox.style.display = "";
+container.textContent = "";
+return;
+}
 if (defaultBox) defaultBox.style.display = "none";
 container.textContent = "";
 var isReal = state.mode === "real";
@@ -1666,17 +1704,19 @@ var titleText = g.stepId ? (g.title + "（STEP " + g.stepNum + "/" + g._totalSte
 head.appendChild(el("div", "dynamic-gacha-title", titleText));
 if (g.periodText) {
 var periodBadge = el("div", "", g.periodText);
-periodBadge.style.cssText = "background:#1e293b; border:1px solid #f59e0b; color:#fbbf24; font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px;";
+periodBadge.style.cssText = "background:#1e293b; border:1px solid #f59e0b; color:#fbbf24; font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px;";
 head.appendChild(periodBadge);
 }
 box.appendChild(head);
+// 内側の四角い囲い枠（文字サイズを大きく：15px）
 var innerBox = el("div", "");
-innerBox.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:12px 14px; margin-bottom:10px; font-size:13px; color:#f1f5f9; line-height:1.65; white-space:pre-wrap; word-break:break-word;";
+innerBox.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:15px; font-weight:700; color:#f1f5f9; line-height:1.7; white-space:pre-wrap; word-break:break-word;";
 innerBox.textContent = g.desc ? g.desc : ("SSR " + g.ssrRate + "% / SR " + g.srRate + "% / R " + g.rRate + "%");
 box.appendChild(innerBox);
+// 補足説明欄（中央揃え・文字サイズを少し大きく：13.5px）
 if (g.subDesc) {
 var subTextEl = el("div", "", g.subDesc);
-subTextEl.style.cssText = "text-align:center; font-size:12px; color:#cbd5e1; line-height:1.6; margin-bottom:12px; white-space:pre-wrap; word-break:break-word;";
+subTextEl.style.cssText = "text-align:center; font-size:13.5px; font-weight:700; color:#cbd5e1; line-height:1.65; margin-bottom:12px; white-space:pre-wrap; word-break:break-word;";
 box.appendChild(subTextEl);
 }
 var effectiveCost = (pulledTimes === 0 && typeof g.firstCost === "number") ? g.firstCost : g.costGold;
@@ -1685,7 +1725,7 @@ var drawCount = g.pullCount || 10;
 if (isReal) {
 if (isTicketGacha && (effectiveCost <= 0 || ownedTickets >= g.ticketCost)) {
 var ticketInfo = el("div", "");
-ticketInfo.style.cssText = "text-align:center; font-size:13px; font-weight:800; line-height:1.7; margin-bottom:10px; color:#f8fafc;";
+ticketInfo.style.cssText = "text-align:center; font-size:14px; font-weight:800; line-height:1.7; margin-bottom:10px; color:#f8fafc;";
 ticketInfo.append(
 el("div", "", g.ticketName + "消費：" + g.ticketCost + "枚"),
 el("div", "", "所持枚数：" + ownedTickets + "枚")
@@ -1709,7 +1749,7 @@ var priceText = (pulledTimes === 0 && typeof g.firstCost === "number")
 ? ("初回限定 " + effectiveCost.toLocaleString() + "G")
 : (effectiveCost.toLocaleString() + "G");
 var priceLabel = el("div", "", priceText);
-priceLabel.style.cssText = "text-align:center; font-size:16px; font-weight:900; color:#fbbf24; margin-bottom:10px;";
+priceLabel.style.cssText = "text-align:center; font-size:17px; font-weight:900; color:#fbbf24; margin-bottom:10px;";
 box.appendChild(priceLabel);
 var gridG = el("div", "pull-grid");
 var btnG = Object.assign(el("button", "pull-btn pull-10"), { type: "button" });
@@ -1720,12 +1760,13 @@ gridG.appendChild(btnG);
 box.appendChild(gridG);
 }
 } else {
+// シミュレーターモード：下の小さいキャプション文字を削除し「1連」「10連」のみ表示
 var gridSim = el("div", "pull-grid");
 var btn1 = Object.assign(el("button", "pull-btn pull-1"), { type: "button" });
-btn1.append(el("span", "", "1連"), el("span", "pull-caption", "単発ガチャ"));
+btn1.append(el("span", "", "1連"));
 btn1.onclick = function () { if (typeof runPull === "function") runPull(1, g); };
 var btn10 = Object.assign(el("button", "pull-btn pull-10"), { type: "button" });
-btn10.append(el("span", "", drawCount + "連"), el("span", "pull-caption", "設定確率で抽選"));
+btn10.append(el("span", "", drawCount + "連"));
 btn10.onclick = function () { if (typeof runPull === "function") runPull(drawCount, g); };
 gridSim.append(btn1, btn10);
 box.appendChild(gridSim);
@@ -1849,8 +1890,10 @@ pull10Btn.append(el("span", "", "ガチャを引く"), el("span", "pull-caption"
 } else {
 pull1Btn.style.display = "flex";
 pull10Btn.style.gridColumn = "";
+pull1Btn.textContent = "";
+pull1Btn.append(el("span", "", "1連"));
 pull10Btn.textContent = "";
-pull10Btn.append(el("span", "", "10連"), el("span", "pull-caption", "10連目SR以上確定"));
+pull10Btn.append(el("span", "", "10連"));
 }
 }
 }
