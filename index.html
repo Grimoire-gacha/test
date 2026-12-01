@@ -533,7 +533,7 @@
       </div>
     </section>
 
-    <section class="box" id="gachaBox1">
+    <section class="box" id="gachaBox1" style="display:none;">
       <div style="font-size: 15px; font-weight: 900; margin-bottom: 10px;">通常ガチャ</div>
 
       <div class="rate-panel">
@@ -1275,7 +1275,14 @@
     }
 
     var state = loadSaveData();
+    var ADMIN_CACHE_KEY = "grimoire_admin_cache_v1";
     var adminData = { gachas: [], gifts: [], boxes: [] };
+    try {
+      var cachedAdmin = JSON.parse(localStorage.getItem(ADMIN_CACHE_KEY) || "null");
+      if (cachedAdmin && Array.isArray(cachedAdmin.gachas)) {
+        adminData = cachedAdmin;
+      }
+    } catch (e) {}
     var lastBoxSummary = null;
 
     function el(tag, className, text) {
@@ -1815,11 +1822,17 @@ container.appendChild(box);
             adminData.gachas = Array.isArray(data.gachas) ? data.gachas : [];
             adminData.gifts = Array.isArray(data.gifts) ? data.gifts : [];
             adminData.boxes = Array.isArray(data.boxes) ? data.boxes : [];
+            try { localStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify(adminData)); } catch (e) {}
             renderDynamicBanners();
             checkAutoGifts();
           }
         })
-        .catch(function () {});
+        .catch(function () {
+          if (!adminData.gachas.length) {
+            var defaultBox = document.getElementById("gachaBox1");
+            if (defaultBox) defaultBox.style.display = "";
+          }
+        });
     }
 
     document.addEventListener("visibilitychange", function () {
@@ -2075,12 +2088,13 @@ targetBucket.cards[cName] = (targetBucket.cards[cName] || 0) + 1;
 saveData(state);
 }
 };
-setTimeout(function () {
-injectShopUI();
-updateUI();
-loadAdminConfig();
-}, 300);
-})();
+    injectShopUI();
+    updateUI();
+    if (adminData.gachas.length > 0) {
+      renderDynamicBanners();
+    }
+    loadAdminConfig();
+  })();
  </script>
 </body>
 </html>
