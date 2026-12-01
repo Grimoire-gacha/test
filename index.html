@@ -1179,6 +1179,7 @@
       const p10 = document.getElementById("pull10Btn");
       if (p1) p1.onclick = () => runPull(1);
       if (p10) p10.onclick = () => runPull(10);
+      window.runPull = runPull;      
       document.getElementById("singleStage").onclick = () => advanceSingle();
 
       document.getElementById("skipBtn").onclick = (e) => {
