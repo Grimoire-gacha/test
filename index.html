@@ -1212,9 +1212,11 @@
   </script>
   <script>
   (function () {
+    var ADMIN_GAS_URL = "https://script.google.com/macros/s/AKfycbxxwCC_QIUTG-wfC7aidb_60oz4LYduNJzJmGhCPwVyljo-b0KGX0B2t-FbEAx9mKXgyw/exec";
     var STORAGE_KEY = "grimoire_gacha_save_v1";
     var MONTHLY_ALLOWANCE = 50000;
     var DEFAULT_REAL_COST = 3000;
+
 
     var GOLD_PACKS = [
       { id: "D",  name: "ゴールドパックD",  price: 120,   gold: 120,   bonus: 0 },
@@ -1352,11 +1354,11 @@
       } else {
 document.body.insertBefore(walletDiv, document.body.firstChild);
 }
-var defaultGachaBox = document.getElementById("gachaBox1");
-if (defaultGachaBox && !document.getElementById("dynamicGachaContainer")) {
-var dynContainer = Object.assign(el("div"), { id: "dynamicGachaContainer" });
-defaultGachaBox.parentNode.insertBefore(dynContainer, defaultGachaBox.nextSibling);
-}
+      var defaultGachaBox = document.getElementById("gachaBox1") || document.querySelector("main .box, .wrap .box, .box");
+      if (defaultGachaBox && !document.getElementById("dynamicGachaContainer")) {
+        var dynContainer = Object.assign(el("div"), { id: "dynamicGachaContainer" });
+        defaultGachaBox.parentNode.insertBefore(dynContainer, defaultGachaBox.nextSibling);
+      }
 var resultInlineBox = document.getElementById("resultInlineBox");
 if (resultInlineBox && !document.getElementById("grimoireResultBox")) {
 var gResBox = Object.assign(el("div", "grimoire-box-panel"), { id: "grimoireResultBox" });
@@ -1633,16 +1635,17 @@ showSimpleMessage(found.message || "特典を受け取りました！");
 
       return result;
     }
-function renderDynamicBanners() {
-var container = document.getElementById("dynamicGachaContainer");
-var defaultBox = document.getElementById("gachaBox1");
-if (!container) return;
-var list = getActiveGachaList();
-if (list.length === 0) {
-if (defaultBox) defaultBox.style.display = "";
-container.textContent = "";
-return;
-}
+    function renderDynamicBanners() {
+      var container = document.getElementById("dynamicGachaContainer");
+      var defaultBox = document.getElementById("gachaBox1") || document.querySelector("main .box, .wrap .box, .box");
+      if (!container) return;
+
+      var list = getActiveGachaList();
+      if (list.length === 0) {
+        if (defaultBox) defaultBox.style.display = "";
+        container.textContent = "";
+        return;
+      }
 if (defaultBox) defaultBox.style.display = "none";
 container.textContent = "";
 var isReal = state.mode === "real";
