@@ -1212,7 +1212,7 @@
   </script>
   <script>
   (function () {
-    var ADMIN_GAS_URL = "https://google.com";
+    var ADMIN_GAS_URL = "https://script.google.com/macros/s/AKfycbxxwCC_QIUTG-wfC7aidb_60oz4LYduNJzJmGhCPwVyljo-b0KGX0B2t-FbEAx9mKXgyw/exec";
     var STORAGE_KEY = "grimoire_gacha_save_v1";
     var MONTHLY_ALLOWANCE = 50000;
     var DEFAULT_REAL_COST = 3000;
@@ -1341,13 +1341,13 @@
       var toggleTrack = el("span", "mode-toggle-track");
       toggleTrack.appendChild(el("span", "mode-toggle-thumb"));
 toggleBtn.append(toggleLabel, toggleTrack);
+var bagBtn = Object.assign(el("button", "bag-open-btn", "持ち物"), { id: "openBagBtn", type: "button" });
 var pill1 = el("div", "wallet-pill");
 pill1.append(Object.assign(el("span"), { id: "uiAllowance", textContent: "0" }), "円");
-var bagBtn = Object.assign(el("button", "bag-open-btn", "持ち物"), { id: "openBagBtn", type: "button" });
 var pill2 = el("div", "wallet-pill");
 var plusBtn = Object.assign(el("button", "wallet-plus-btn", "＋"), { id: "openShopBtn", type: "button" });
 pill2.append(Object.assign(el("span"), { id: "uiGold", textContent: "0" }), "G ", plusBtn);
-walletDiv.append(toggleBtn, pill1, bagBtn, pill2);
+walletDiv.append(toggleBtn, bagBtn, pill1, pill2);
 if (document.querySelector("header")) {
 header.appendChild(walletDiv);
 } else {
@@ -1364,7 +1364,6 @@ var gResBox = Object.assign(el("div", "grimoire-box-panel"), { id: "grimoireResu
 gResBox.style.display = "none";
 resultInlineBox.appendChild(gResBox);
 }
-// ショップ（ゴールド購入）モーダル
 var shopModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsShopModal" });
 var shopWin = el("div", "gs-shop-window");
 var shopHead = el("div", "gs-shop-header");
@@ -1382,7 +1381,6 @@ var closeShopBtn = Object.assign(el("button", "gs-close-btn", "閉じる"), { id
 shopFoot.append(shopCodeBtn, closeShopBtn);
 shopWin.append(shopHead, shopSub, packListEl, shopFoot);
 shopModal.appendChild(shopWin);
-// 持ち物モーダル
 var bagModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsBagModal" });
 var bagWin = el("div", "gs-shop-window");
 var bagHead = el("div", "gs-shop-header");
@@ -1393,7 +1391,6 @@ var closeBagBtn = Object.assign(el("button", "gs-close-btn", "閉じる"), { id:
 bagFoot.appendChild(closeBagBtn);
 bagWin.append(bagHead, bagListEl, bagFoot);
 bagModal.appendChild(bagWin);
-// 購入確認モーダル
 var confirmModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsConfirmModal" });
 confirmModal.style.zIndex = "110";
 var confirmBox = el("div", "gs-dialog-box");
@@ -1406,7 +1403,6 @@ var btnYes = Object.assign(el("button", "gs-btn-yes", "はい"), { id: "gsConfir
 confirmBtns.append(btnNo, btnYes);
 confirmBox.append(confirmHead, confirmBody, confirmBtns);
 confirmModal.appendChild(confirmBox);
-// シリアルコード入力モーダル
 var codeModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsCodeModal" });
 codeModal.style.zIndex = "115";
 var codeBox = el("div", "gs-dialog-box");
@@ -1422,7 +1418,6 @@ var btnCodeSubmit = Object.assign(el("button", "gs-btn-yes", "受け取る"), { 
 codeBtns.append(btnCodeCancel, btnCodeSubmit);
 codeBox.append(codeHead, codeBody, codeBtns);
 codeModal.appendChild(codeBox);
-// シンプル結果モーダル
 var resultModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsResultModal" });
 resultModal.style.zIndex = "120";
 var resultBox = el("div", "gs-dialog-box");
@@ -1660,7 +1655,7 @@ result.push(g);
 });
 Object.keys(groupedSteps).forEach(function (sId) {
 var steps = groupedSteps[sId].sort(function (a, b) { return a.stepNum - b.stepNum; });
-var firstNum = steps ? steps.stepNum : 1;
+var firstNum = steps[0] ? steps[0].stepNum : 1;
 var lastNum = steps[steps.length - 1] ? steps[steps.length - 1].stepNum : 1;
 var curNum = state.stepProgress[sId] || firstNum;
 if (curNum > lastNum) {
@@ -1708,12 +1703,10 @@ periodBadge.style.cssText = "background:#1e293b; border:1px solid #f59e0b; color
 head.appendChild(periodBadge);
 }
 box.appendChild(head);
-// 内側の四角い囲い枠（文字サイズを大きく：15px）
 var innerBox = el("div", "");
 innerBox.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:15px; font-weight:700; color:#f1f5f9; line-height:1.7; white-space:pre-wrap; word-break:break-word;";
 innerBox.textContent = g.desc ? g.desc : ("SSR " + g.ssrRate + "% / SR " + g.srRate + "% / R " + g.rRate + "%");
 box.appendChild(innerBox);
-// 補足説明欄（中央揃え・文字サイズを少し大きく：13.5px）
 if (g.subDesc) {
 var subTextEl = el("div", "", g.subDesc);
 subTextEl.style.cssText = "text-align:center; font-size:13.5px; font-weight:700; color:#cbd5e1; line-height:1.65; margin-bottom:12px; white-space:pre-wrap; word-break:break-word;";
@@ -1760,7 +1753,6 @@ gridG.appendChild(btnG);
 box.appendChild(gridG);
 }
 } else {
-// シミュレーターモード：下の小さいキャプション文字を削除し「1連」「10連」のみ表示
 var gridSim = el("div", "pull-grid");
 var btn1 = Object.assign(el("button", "pull-btn pull-1"), { type: "button" });
 btn1.append(el("span", "", "1連"));
@@ -1948,7 +1940,7 @@ if (allEmpty) {
 if (bInfo.step < bInfo.maxStep) {
 state.boxProgress[boxId] = { step: bInfo.step + 1, drawn: {} };
 } else if (boxLoop === "最終箱のみ" || boxLoop === "最終箱") {
-state.boxProgress[boxId] = { step: bInfo.maxStep, drawn: {} };
+state.boxProgress[boxId] = { step: info.maxStep, drawn: {} };
 } else if (boxLoop === "全ループ") {
 state.boxProgress[boxId] = { step: 1, drawn: {} };
 } else {
