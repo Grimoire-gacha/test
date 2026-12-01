@@ -872,6 +872,10 @@
       }
 
       async function runPull(count) {
+         if (window.GachaSystem && !window.GachaSystem.tryConsumeForPull(count)) {
+          return;
+        }
+ 
         if (!poolLoaded) {
           await loadExternalPool();
         }
@@ -883,6 +887,9 @@
         pulls = [];
         for (let i = 0; i < count; i++) {
           pulls.push(pickCard(count === 10 && i === 9));
+        }
+        if (window.GachaSystem) {
+          window.GachaSystem.recordPullResults(pulls);
         }
 
         const srOrBetter = pulls.filter(c => c.rarity === "SR" || c.rarity === "SSR");
@@ -1087,6 +1094,313 @@
         document.getElementById("resultInlineBox").classList.remove("active");
       };
     })();
+
   </script>
+  <script>
+  (function () {
+    var STORAGE_KEY = "grimoire_gacha_save_v1";
+    var MONTHLY_ALLOWANCE = 50000;
+    var REAL_PULL_COST = 3000;
+
+    var GOLD_PACKS = [
+      { id: "D",  name: "ゴールドパックD",  price: 120,   gold: 120,   bonus: 0 },
+      { id: "C",  name: "ゴールドパックC",  price: 300,   gold: 300,   bonus: 0 },
+      { id: "B",  name: "ゴールドパックB",  price: 600,   gold: 600,   bonus: 0 },
+      { id: "A",  name: "ゴールドパックA",  price: 1200,  gold: 1300,  bonus: 100 },
+      { id: "S",  name: "ゴールドパックS",  price: 3000,  gold: 3300,  bonus: 300 },
+      { id: "S1", name: "ゴールドパックS1", price: 6000,  gold: 6800,  bonus: 800 },
+      { id: "SS", name: "ゴールドパックSS", price: 10000, gold: 11700, bonus: 1700 }
+    ];
+
+    function loadSaveData() {
+      var defaultData = {
+        mode: "sim",
+        allowance: 0,
+        gold: 0,
+        lastAllowanceMonth: "",
+        real: { totalSpent: 0, totalPulls: 0, rarityCount: { SSR: 0, SR: 0, R: 0 }, cards: {} },
+        sim:  { totalPulls: 0, rarityCount: { SSR: 0, SR: 0, R: 0 }, cards: {} }
+      };
+      var data = defaultData;
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          data = Object.assign({}, defaultData, parsed);
+          data.real = Object.assign({}, defaultData.real, parsed.real || {});
+          data.sim = Object.assign({}, defaultData.sim, parsed.sim || {});
+        }
+      } catch (e) {}
+
+      var now = new Date();
+      var ym = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+      if (data.lastAllowanceMonth !== ym) {
+        data.allowance += MONTHLY_ALLOWANCE;
+        data.lastAllowanceMonth = ym;
+        saveData(data);
+      }
+      return data;
+    }
+
+    function saveData(data) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+    }
+
+    var state = loadSaveData();
+
+    function el(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function injectShopUI() {
+      if (document.getElementById("uiAllowance")) return;
+      var style = document.createElement("style");
+      style.textContent = [
+        ".wallet-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }",
+        ".mode-toggle-btn { display: inline-flex; align-items: center; gap: 6px; background: #1e293b; border: 1px solid #475569; border-radius: 999px; padding: 4px 6px 4px 10px; color: #f8fafc; font-size: 12px; font-weight: 800; cursor: pointer; }",
+        ".mode-toggle-track { width: 32px; height: 18px; border-radius: 999px; background: #3b5bdb; position: relative; transition: 0.2s; display: inline-block; }",
+        ".mode-toggle-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; position: absolute; top: 2px; left: 2px; transition: 0.2s; }",
+        ".mode-toggle-btn.is-real .mode-toggle-track { background: #e8590c; }",
+        ".mode-toggle-btn.is-real .mode-toggle-thumb { left: 16px; }",
+        ".wallet-pill { background: #121620; border: 1px solid #35405c; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 6px; color: #f6f8fc; }",
+        ".wallet-plus-btn { background: linear-gradient(180deg, #38d9a9, #0ca678); color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 15px; font-weight: 900; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }",
+        ".gacha-banner-box { margin-top: 16px; }",
+        ".gacha-title-label { font-size: 15px; font-weight: 900; margin-bottom: 10px; color: #f8fafc; }",
+        ".gs-modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); z-index: 100; display: none; align-items: center; justify-content: center; padding: 14px; }",
+        ".gs-modal-overlay.active { display: flex; }",
+        ".gs-shop-window { width: 100%; max-width: 440px; max-height: 88dvh; background: #f1f5f9; border: 4px solid #228be6; border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; color: #1e293b; }",
+        ".gs-shop-header { background: linear-gradient(180deg, #339af0, #1c7ed6); color: #fff; padding: 12px 16px; font-size: 18px; font-weight: 900; }",
+        ".gs-shop-subbar { background: #e2e8f0; padding: 8px 14px; font-size: 12px; font-weight: 800; display: flex; justify-content: space-between; border-bottom: 1px solid #cbd5e1; color: #334155; }",
+        ".gs-pack-list { padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; flex: 1; }",
+        ".gs-pack-card { background: #ffffff; border: 2px solid #cbd5e1; border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; cursor: pointer; text-align: left; }",
+        ".gs-pack-info { flex: 1; }",
+        ".gs-pack-title { font-size: 15px; font-weight: 900; color: #0f172a; margin-bottom: 3px; }",
+        ".gs-pack-gold { font-size: 14px; font-weight: 800; color: #d97706; }",
+        ".gs-bonus-badge { display: inline-block; background: #fa5252; color: #fff; font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 6px; margin-left: 6px; }",
+        ".gs-shop-footer { padding: 12px; background: #e2e8f0; display: flex; justify-content: center; border-top: 1px solid #cbd5e1; }",
+        ".gs-close-btn { background: linear-gradient(180deg, #4dabf7, #1c7ed6); color: #fff; border: 2px solid #1864ab; border-radius: 999px; padding: 10px 44px; font-size: 16px; font-weight: 900; cursor: pointer; }",
+        ".gs-dialog-box { width: 100%; max-width: 380px; background: #ffffff; border: 4px solid #228be6; border-radius: 18px; overflow: hidden; color: #1e293b; text-align: center; }",
+        ".gs-dialog-body { padding: 28px 18px 22px; font-size: 17px; font-weight: 900; line-height: 1.6; }",
+        ".gs-dialog-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 18px 20px; }",
+        ".gs-dialog-btns.single { grid-template-columns: 1fr; }",
+        ".gs-btn-no { background: #94a3b8; color: #fff; border: none; border-radius: 999px; padding: 12px; font-size: 16px; font-weight: 900; cursor: pointer; }",
+        ".gs-btn-yes { background: linear-gradient(180deg, #ff922b, #e8590c); color: #fff; border: none; border-radius: 999px; padding: 12px; font-size: 16px; font-weight: 900; cursor: pointer; }"
+      ].join("\n");
+      document.head.appendChild(style);
+
+      var header = document.querySelector("header") || document.body;
+      var walletDiv = el("div", "wallet-bar");
+
+      var toggleBtn = Object.assign(el("button", "mode-toggle-btn"), { id: "modeToggleBtn", type: "button" });
+      var toggleLabel = Object.assign(el("span"), { id: "modeToggleLabel", textContent: "シミュレーター" });
+      var toggleTrack = el("span", "mode-toggle-track");
+      toggleTrack.appendChild(el("span", "mode-toggle-thumb"));
+      toggleBtn.append(toggleLabel, toggleTrack);
+
+      var pill1 = el("div", "wallet-pill");
+      pill1.append(Object.assign(el("span"), { id: "uiAllowance", textContent: "0" }), "円");
+
+      var pill2 = el("div", "wallet-pill");
+      var plusBtn = Object.assign(el("button", "wallet-plus-btn", "＋"), { id: "openShopBtn", type: "button" });
+      pill2.append(Object.assign(el("span"), { id: "uiGold", textContent: "0" }), "G ", plusBtn);
+
+      walletDiv.append(toggleBtn, pill1, pill2);
+      if (document.querySelector("header")) {
+        header.appendChild(walletDiv);
+      } else {
+        document.body.insertBefore(walletDiv, document.body.firstChild);
+      }
+
+      var mainContainer = document.querySelector("main");
+      var firstBox = mainContainer ? mainContainer.querySelector(".box") : null;
+      if (firstBox && !document.getElementById("gachaBanner1")) {
+        var ratesEl = firstBox.querySelector(".rates");
+        var pullGridEl = firstBox.querySelector(".pull-grid");
+        var resultBoxEl = firstBox.querySelector("#resultInlineBox");
+
+        if (ratesEl && pullGridEl) {
+          var bannerBox = Object.assign(el("div", "box gacha-banner-box"), { id: "gachaBanner1" });
+          var bannerTitle = el("div", "gacha-title-label", "通常ガチャ");
+          bannerBox.append(bannerTitle, ratesEl, pullGridEl);
+          if (resultBoxEl) {
+            bannerBox.appendChild(resultBoxEl);
+          }
+          firstBox.parentNode.insertBefore(bannerBox, firstBox.nextSibling);
+        }
+      }
+
+      var shopModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsShopModal" });
+      var shopWin = el("div", "gs-shop-window");
+      var shopHead = el("div", "gs-shop-header");
+      shopHead.appendChild(el("span", "", "ゴールド購入"));
+      var shopSub = el("div", "gs-shop-subbar");
+      var subAllow = el("span");
+      subAllow.append("所持金: ", Object.assign(el("strong"), { id: "shopAllowanceText", textContent: "0" }), "円");
+      var subGold = el("span");
+      subGold.append("所持ゴールド: ", Object.assign(el("strong"), { id: "shopGoldText", textContent: "0" }), "G");
+      shopSub.append(subAllow, subGold);
+
+      var packListEl = Object.assign(el("div", "gs-pack-list"), { id: "gsPackList" });
+      var shopFoot = el("div", "gs-shop-footer");
+      var closeShopBtn = Object.assign(el("button", "gs-close-btn", "閉じる"), { id: "closeShopBtn", type: "button" });
+      shopFoot.appendChild(closeShopBtn);
+      shopWin.append(shopHead, shopSub, packListEl, shopFoot);
+      shopModal.appendChild(shopWin);
+
+      var confirmModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsConfirmModal" });
+      confirmModal.style.zIndex = "110";
+      var confirmBox = el("div", "gs-dialog-box");
+      var confirmHead = el("div", "gs-shop-header");
+      confirmHead.appendChild(el("span", "", "購入確認"));
+      var confirmBody = Object.assign(el("div", "gs-dialog-body"), { id: "gsConfirmText" });
+var confirmBtns = el("div", "gs-dialog-btns");
+var btnNo = Object.assign(el("button", "gs-btn-no", "いいえ"), { id: "gsConfirmNo", type: "button" });
+var btnYes = Object.assign(el("button", "gs-btn-yes", "はい"), { id: "gsConfirmYes", type: "button" });
+confirmBtns.append(btnNo, btnYes);
+confirmBox.append(confirmHead, confirmBody, confirmBtns);
+confirmModal.appendChild(confirmBox);
+var resultModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsResultModal" });
+resultModal.style.zIndex = "120";
+var resultBox = el("div", "gs-dialog-box");
+var resultBody = Object.assign(el("div", "gs-dialog-body"), { id: "gsResultText" });
+var resultBtns = el("div", "gs-dialog-btns single");
+var btnResClose = Object.assign(el("button", "gs-close-btn", "閉じる"), { id: "gsResultClose", type: "button" });
+resultBtns.appendChild(btnResClose);
+resultBox.append(resultBody, resultBtns);
+resultModal.appendChild(resultBox);
+document.body.append(shopModal, confirmModal, resultModal);
+GOLD_PACKS.forEach(function (pack) {
+var btn = Object.assign(el("button", "gs-pack-card"), { type: "button" });
+var info = el("div", "gs-pack-info");
+var title = el("div", "gs-pack-title", pack.name + "（" + pack.price.toLocaleString() + "円）");
+var gold = el("div", "gs-pack-gold", pack.gold.toLocaleString() + "ゴールド獲得 ");
+if (pack.bonus > 0) {
+gold.appendChild(el("span", "gs-bonus-badge", "+" + pack.bonus.toLocaleString() + "G おまけ"));
+}
+info.append(title, gold);
+btn.appendChild(info);
+btn.onclick = function () { openConfirmDialog(pack); };
+packListEl.appendChild(btn);
+});
+plusBtn.onclick = function () { updateUI(); shopModal.classList.add("active"); };
+closeShopBtn.onclick = function () { shopModal.classList.remove("active"); };
+btnNo.onclick = function () { confirmModal.classList.remove("active"); };
+btnResClose.onclick = function () { resultModal.classList.remove("active"); };
+toggleBtn.onclick = function () {
+switchMode(state.mode === "sim" ? "real" : "sim");
+};
+}
+function showSimpleMessage(msg) {
+var resBox = document.getElementById("gsResultText");
+var resModal = document.getElementById("gsResultModal");
+resBox.textContent = msg;
+resModal.classList.add("active");
+}
+var selectedPack = null;
+function openConfirmDialog(pack) {
+selectedPack = pack;
+var box = document.getElementById("gsConfirmText");
+box.textContent = "";
+var t1 = el("div", "", pack.name + "（" + pack.price.toLocaleString() + "円）");
+t1.style.cssText = "font-size:18px; color:#0f172a; margin-bottom:8px;";
+var t2 = el("div", "", pack.gold.toLocaleString() + "ゴールド獲得");
+t2.style.cssText = "color:#d97706; margin-bottom:12px;";
+var t3 = el("div", "", "購入しますか？");
+box.append(t1, t2, t3);
+var confirmModal = document.getElementById("gsConfirmModal");
+confirmModal.classList.add("active");
+document.getElementById("gsConfirmYes").onclick = function () {
+confirmModal.classList.remove("active");
+if (!selectedPack) return;
+if (state.allowance < selectedPack.price) {
+showSimpleMessage("お金が足りません");
+return;
+}
+state.allowance -= selectedPack.price;
+state.gold += selectedPack.gold;
+state.real.totalSpent += selectedPack.price;
+saveData(state);
+updateUI();
+showSimpleMessage("購入しました！");
+};
+}
+function switchMode(newMode) {
+state.mode = newMode;
+saveData(state);
+updateUI();
+}
+function updateUI() {
+var elAllow = document.getElementById("uiAllowance");
+var elGold = document.getElementById("uiGold");
+var shopAllow = document.getElementById("shopAllowanceText");
+var shopGold = document.getElementById("shopGoldText");
+if (elAllow) elAllow.textContent = state.allowance.toLocaleString();
+if (elGold) elGold.textContent = state.gold.toLocaleString();
+if (shopAllow) shopAllow.textContent = state.allowance.toLocaleString();
+if (shopGold) shopGold.textContent = state.gold.toLocaleString();
+var isReal = state.mode === "real";
+var toggleBtn = document.getElementById("modeToggleBtn");
+var toggleLabel = document.getElementById("modeToggleLabel");
+if (toggleBtn && toggleLabel) {
+toggleBtn.classList.toggle("is-real", isReal);
+toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
+}
+var pull1Btn = document.getElementById("pull1Btn");
+var pull10Btn = document.getElementById("pull10Btn");
+if (pull1Btn && pull10Btn) {
+if (isReal) {
+pull1Btn.style.display = "none";
+pull10Btn.style.gridColumn = "1 / -1";
+pull10Btn.textContent = "";
+pull10Btn.append("10回引く", el("span", "pull-caption", "3000G"));
+} else {
+pull1Btn.style.display = "flex";
+pull10Btn.style.gridColumn = "";
+pull10Btn.textContent = "";
+pull10Btn.append("10回引く", el("span", "pull-caption", "SR以上1枚確定"));
+}
+}
+}
+window.GachaSystem = {
+getState: function () { return state; },
+save: function () { saveData(state); },
+updateUI: updateUI,
+tryConsumeForPull: function (count) {
+if (state.mode !== "real") return true;
+if (count !== 10) return false;
+if (state.gold < REAL_PULL_COST) {
+showSimpleMessage("ゴールドが足りません");
+return false;
+}
+state.gold -= REAL_PULL_COST;
+saveData(state);
+updateUI();
+return true;
+},
+recordPullResults: function (pulledCards) {
+var targetBucket = state.mode === "real" ? state.real : state.sim;
+targetBucket.totalPulls += pulledCards.length;
+pulledCards.forEach(function (card) {
+var r = card.rarity;
+if (targetBucket.rarityCount[r] !== undefined) {
+targetBucket.rarityCount[r] += 1;
+}
+var cName = String(card.name || "").normalize("NFC").trim();
+if (cName) {
+targetBucket.cards[cName] = (targetBucket.cards[cName] || 0) + 1;
+}
+});
+saveData(state);
+}
+};
+setTimeout(function () {
+injectShopUI();
+updateUI();
+}, 300);
+})();
+ </script>
 </body>
 </html>
