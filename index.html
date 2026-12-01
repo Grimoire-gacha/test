@@ -585,6 +585,22 @@
   <script>
     (function () {
       const GAS_URL = "https://script.google.com/macros/s/AKfycbwxkQPUl3FT68Zeo65sKUEc7TQQMxby8tshVIMg48KOeiIOHEf5SI9IK_7B4uf6FaWW/exec";
+      const REAL_GAS_URL = "https://script.google.com/macros/s/AKfycbzgAKkw-rKFvmV635kbS4pfhHmkYgP7Nl_GtGA45t2Bdhc8ebeqOAFx6Fna9Qfs_BeA2A/exec";
+
+      function getActiveGasUrl() {
+        if (window.GachaSystem && window.GachaSystem.getState().mode === "real") {
+          return REAL_GAS_URL;
+        }
+        return GAS_URL;
+      }
+
+      function getActiveLogStorageKey() {
+        if (window.GachaSystem && window.GachaSystem.getState().mode === "real") {
+          return "grimoire_rare_logs_real_v1";
+        }
+        return "grimoire_rare_logs_v1";
+      }
+
       const IMAGE_DIR = "./jpg_cards";
       const VIDEO_DIR = "./videos";
 
@@ -820,17 +836,27 @@
 
       function pullLogs() {
         const badge = document.getElementById("syncBadge");
-        if (!GAS_URL) {
+        const activeUrl = getActiveGasUrl();
+        const storageKey = getActiveLogStorageKey();
+        try {
+          const cached = JSON.parse(localStorage.getItem(storageKey) || "[]");
+          logs = Array.isArray(cached) ? cached.map(normalizeLogItem).slice(0, 10) : [];
+        } catch {
+          logs = [];
+        }
+        renderLogs();
+
+        if (!activeUrl) {
           if (badge) badge.textContent = "ローカル表示";
           return;
         }
         if (badge) badge.textContent = "同期中...";
-        fetchWithTimeout(GAS_URL, { method: "GET" }, 3500)
+        fetchWithTimeout(`${activeUrl}?t=${Date.now()}`, { method: "GET" }, 3500)
           .then((res) => res.json())
           .then((data) => {
             if (Array.isArray(data)) {
               logs = data.map(normalizeLogItem).slice(0, 10);
-              try { localStorage.setItem("gacha_logs_v6", JSON.stringify(logs)); } catch {}
+              try { localStorage.setItem(storageKey, JSON.stringify(logs)); } catch {}
               renderLogs();
               if (badge) badge.textContent = "オンライン同期済み";
             }
@@ -841,13 +867,19 @@
       }
 
       function sendLog(entry) {
-        if (!GAS_URL) return;
-        fetchWithTimeout(GAS_URL, {
+        const activeUrl = getActiveGasUrl();
+        if (!activeUrl) return;
+        fetchWithTimeout(activeUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(entry)
         }, 3500).catch(() => {});
       }
+
+      window.reloadModeLogs = function () {
+        pullLogs();
+      };
+
 
       function pickCard(srPlusOnly) {
         const ssr = pool.filter(x => x.rarity === "SSR");
@@ -912,7 +944,8 @@
             logs = logs.slice(0, 10);
             sendLog(entry);
           }
-          try { localStorage.setItem("gacha_logs_v6", JSON.stringify(logs)); } catch {}
+          try { localStorage.setItem(getActiveLogStorageKey(), JSON.stringify(logs)); } catch {}
+
           renderLogs();
         }
 
