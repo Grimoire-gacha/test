@@ -1175,8 +1175,10 @@
       loadExternalPool();
       pullLogs();
 
-      document.getElementById("pull1Btn").onclick = () => runPull(1);
-      document.getElementById("pull10Btn").onclick = () => runPull(10);
+      const p1 = document.getElementById("pull1Btn");
+      const p10 = document.getElementById("pull10Btn");
+      if (p1) p1.onclick = () => runPull(1);
+      if (p10) p10.onclick = () => runPull(10);
       document.getElementById("singleStage").onclick = () => advanceSingle();
 
       document.getElementById("skipBtn").onclick = (e) => {
