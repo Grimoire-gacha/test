@@ -1602,32 +1602,37 @@ return;
 applyGiftReward(found);
 showSimpleMessage(found.message || "特典を受け取りました！");
 }
-function getActiveGachaList() {
-var rawList = adminData.gachas || [];
-var groupedSteps = {};
-var result = [];
-rawList.forEach(function (g) {
-if (g.stepId) {
-if (!groupedSteps[g.stepId]) groupedSteps[g.stepId] = [];
-groupedSteps[g.stepId].push(g);
-} else {
-result.push(g);
-}
-});
-Object.keys(groupedSteps).forEach(function (sId) {
-var steps = groupedSteps[sId].sort(function (a, b) { return a.stepNum - b.stepNum; });
-var curNum = state.stepProgress[sId] || steps.stepNum;
-if (curNum > steps[steps.length - 1].stepNum) {
-return;
-}
-var chosen = steps.find(function (s) { return s.stepNum === curNum; });
-if (chosen) {
-chosen._totalSteps = steps.length;
-result.push(chosen);
-}
-});
-return result;
-}
+    function getActiveGachaList() {
+      var rawList = adminData.gachas || [];
+      var groupedSteps = {};
+      var result = [];
+
+      rawList.forEach(function (g) {
+        if (g.stepId) {
+          if (!groupedSteps[g.stepId]) groupedSteps[g.stepId] = [];
+          groupedSteps[g.stepId].push(g);
+        } else {
+          result.push(g);
+        }
+      });
+
+      Object.keys(groupedSteps).forEach(function (sId) {
+        var steps = groupedSteps[sId].sort(function (a, b) { return a.stepNum - b.stepNum; });
+        var firstNum = steps[0] ? steps[0].stepNum : 1;
+        var lastNum = steps[steps.length - 1] ? steps[steps.length - 1].stepNum : 1;
+        var curNum = state.stepProgress[sId] || firstNum;
+        if (curNum > lastNum) {
+          return;
+        }
+        var chosen = steps.find(function (s) { return s.stepNum === curNum; });
+        if (chosen) {
+          chosen._totalSteps = steps.length;
+          result.push(chosen);
+        }
+      });
+
+      return result;
+    }
 function renderDynamicBanners() {
 var container = document.getElementById("dynamicGachaContainer");
 var defaultBox = document.getElementById("gachaBox1");
