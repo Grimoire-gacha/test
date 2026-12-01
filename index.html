@@ -889,37 +889,60 @@
       };
 
 
-            function pickCard(srPlusOnly, bannerConfig) {
+      function pickCard(pullNumber, totalCount, bannerConfig) {
         const ssr = pool.filter(x => x.rarity === "SSR");
         const sr = pool.filter(x => x.rarity === "SR");
         const r = pool.filter(x => x.rarity === "R");
 
-        const ssrRate = (bannerConfig && typeof bannerConfig.ssrRate === "number") ? bannerConfig.ssrRate : 0.9;
-        const srRate  = (bannerConfig && typeof bannerConfig.srRate === "number")  ? bannerConfig.srRate  : 2.0;
+        let ssrRate = (bannerConfig && typeof bannerConfig.ssrRate === "number") ? bannerConfig.ssrRate : 0.9;
+        let srRate  = (bannerConfig && typeof bannerConfig.srRate === "number")  ? bannerConfig.srRate  : 2.0;
+
+        let isSpecialPull = false;
+        if (bannerConfig && typeof bannerConfig.g10SsrRate === "number") {
+          if (bannerConfig.specialPullNums) {
+            const targets = bannerConfig.specialPullNums.split(",").map(s => Number(s.trim()));
+            isSpecialPull = targets.includes(pullNumber);
+          } else {
+            isSpecialPull = (pullNumber === 10);
+          }
+        } else if (!bannerConfig && totalCount === 10 && pullNumber === 10) {
+          isSpecialPull = true;
+        }
+
+        if (isSpecialPull) {
+          if (bannerConfig && typeof bannerConfig.g10SsrRate === "number") {
+            ssrRate = bannerConfig.g10SsrRate;
+            srRate  = typeof bannerConfig.g10SrRate === "number" ? bannerConfig.g10SrRate : 0;
+          } else {
+            ssrRate = 0.9;
+            srRate  = 99.1;
+          }
+        }
 
         let rarity = "R";
-        if (srPlusOnly) {
-          const totalSrPlus = ssrRate + srRate;
-          const ssrRatio = totalSrPlus > 0 ? (ssrRate / totalSrPlus) * 100 : 0.9;
-          rarity = (Math.random() * 100 < ssrRatio && ssr.length) ? "SSR" : "SR";
-        } else {
-          const roll = Math.random() * 100;
-          if (roll < ssrRate && ssr.length) rarity = "SSR";
-          else if (roll < (ssrRate + srRate) && sr.length) rarity = "SR";
-          else rarity = "R";
-        }
+        const roll = Math.random() * 100;
+        if (roll < ssrRate && ssr.length) rarity = "SSR";
+        else if (roll < (ssrRate + srRate) && sr.length) rarity = "SR";
+        else rarity = "R";
 
         const list = rarity === "SSR" ? ssr : (rarity === "SR" ? sr : r);
         const target = list.length ? list : pool;
 
         if (bannerConfig && Array.isArray(bannerConfig.pickups) && bannerConfig.pickups.length > 0) {
           const puCards = target.filter(c => bannerConfig.pickups.includes(toNFC(c.name)));
-          if (puCards.length > 0 && Math.random() < 0.5) {
+          const puRatio = (typeof bannerConfig.pickupRate === "number") ? (bannerConfig.pickupRate / 100) : 0.5;
+          if (puCards.length > 0 && Math.random() < puRatio) {
             return puCards[Math.floor(Math.random() * puCards.length)];
           }
         }
 
         return target[Math.floor(Math.random() * target.length)];
+      }
+
+      function getHighestRarity(items) {
+        if (items.some(c => c.rarity === "SSR")) return "SSR";
+        if (items.some(c => c.rarity === "SR")) return "SR";
+        return "R";
       }
 
       function getHighestRarity(items) {
@@ -946,7 +969,7 @@
           pulls = window.GachaSystem.drawDirectBoxCards(bannerConfig, count, pool);
         } else {
           for (let i = 0; i < count; i++) {
-            pulls.push(pickCard(count === 10 && i === 9, bannerConfig));
+            pulls.push(pickCard(i + 1, count, bannerConfig));
           }
         }
 
