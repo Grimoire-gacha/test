@@ -1676,32 +1676,44 @@ span.append(after + "/" + total);
 }
 return span;
 }
-function getBoxStepItems(boxId, targetStep) {
-var allForBox = (adminData.boxes || []).filter(function (b) { return b.boxId === boxId; });
-if (!allForBox.length) return { step: 1, currentActiveStep: 1, maxStep: 1, items: [], drawnMap: {} };
-var maxStep = 1;
-allForBox.forEach(function (b) { if (b.step > maxStep) maxStep = b.step; });
-var prog = state.boxProgress[boxId] || { step: 1, drawn: {} };
-var curActiveStep = prog.step || 1;
-if (curActiveStep > maxStep) curActiveStep = maxStep;
-var viewStep = (typeof targetStep === "number" && targetStep >= 1 && targetStep <= maxStep) ? targetStep : curActiveStep;
-var items = allForBox.filter(function (b) { return b.step === viewStep; });
-var drawnMap = (viewStep === curActiveStep) ? (prog.drawn || {}) : {};
-return { step: viewStep, currentActiveStep: curActiveStep, maxStep: maxStep, items: items, drawnMap: drawnMap };
-}
-function advanceBoxStep(boxId, boxLoop) {
-var info = getBoxStepItems(boxId);
-if (info.currentActiveStep < info.maxStep) {
-state.boxProgress[boxId] = { step: info.currentActiveStep + 1, drawn: {} };
-} else if (boxLoop === "最終箱のみ" || boxLoop === "最終箱") {
-state.boxProgress[boxId] = { step: info.maxStep, drawn: {} };
-} else if (boxLoop === "全ループ") {
-state.boxProgress[boxId] = { step: 1, drawn: {} };
-}
-boxViewSteps[boxId] = state.boxProgress[boxId].step;
-saveData(state);
-renderDynamicBanners();
-}
+    function getBoxStepItems(boxId, targetStep) {
+      var allForBox = (adminData.boxes || []).filter(function (b) { return b.boxId === boxId; });
+      if (!allForBox.length) return { step: 1, currentActiveStep: 1, maxStep: 1, items: [], drawnMap: {} };
+
+      var maxStep = 1;
+      allForBox.forEach(function (b) { if (b.step > maxStep) maxStep = b.step; });
+
+      var prog = state.boxProgress[boxId] || { step: 1, drawn: {}, history: {} };
+      if (!prog.history) prog.history = {};
+      var curActiveStep = prog.step || 1;
+      if (curActiveStep > maxStep) curActiveStep = maxStep;
+
+      var viewStep = (typeof targetStep === "number" && targetStep >= 1 && targetStep <= maxStep) ? targetStep : curActiveStep;
+      var items = allForBox.filter(function (b) { return b.step === viewStep; });
+      var drawnMap = (viewStep === curActiveStep)
+        ? (prog.drawn || {})
+        : (prog.history[viewStep] || {});
+      return { step: viewStep, currentActiveStep: curActiveStep, maxStep: maxStep, items: items, drawnMap: drawnMap };
+    }
+
+    function advanceBoxStep(boxId, boxLoop) {
+      var info = getBoxStepItems(boxId);
+      var prevProg = state.boxProgress[boxId] || { step: 1, drawn: {}, history: {} };
+      var hist = Object.assign({}, prevProg.history || {});
+      hist[info.currentActiveStep] = Object.assign({}, info.drawnMap);
+
+      if (info.currentActiveStep < info.maxStep) {
+        state.boxProgress[boxId] = { step: info.currentActiveStep + 1, drawn: {}, history: hist };
+      } else if (boxLoop === "最終箱のみ" || boxLoop === "最終箱") {
+        state.boxProgress[boxId] = { step: info.maxStep, drawn: {}, history: hist };
+      } else if (boxLoop === "全ループ") {
+        state.boxProgress[boxId] = { step: 1, drawn: {}, history: {} };
+      }
+      boxViewSteps[boxId] = state.boxProgress[boxId].step;
+      saveData(state);
+      renderDynamicBanners();
+    }
+
 function resolveBoxCardFromPool(item, cardPool) {
 if (!Array.isArray(cardPool) || !cardPool.length) return null;
 var t = String(item.type || "").trim();
@@ -2225,15 +2237,15 @@ toggleBtn.classList.toggle("is-real", isReal);
 toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
 }
 }
-window.GachaSystem = {
-getState: function () { return state; },
-save: function () { saveData(state); },
-updateUI: updateUI,
-createItemIconNode: createItemIconNode,
-clearLastBoxResult: function () {
-lastBoxSummary = null;
-renderGrimoireResultBox();
-},
+    window.GachaSystem = {
+      getState: function () { return state; },
+      save: function () { saveData(state); },
+      updateUI: updateUI,
+      createItemIconNode: createItemIconNode,
+      clearLastBoxResult: function () {
+        lastBoxSummary = null;
+        renderGrimoireResultBox();
+      },
       grantFixedBonusItems: function (bannerConfig, repeatTimes) {
         window._currentRunBonusItems = [];
         if (!bannerConfig || !bannerConfig.bonusItemName) {
@@ -2341,18 +2353,22 @@ renderGrimoireResultBox();
           rows: rows
         };
 
+        var prevProg = state.boxProgress[boxId] || { step: bInfo.step, drawn: {}, history: {} };
+        var hist = Object.assign({}, prevProg.history || {});
+        hist[bInfo.step] = Object.assign({}, bInfo.drawnMap);
+
         if (allEmpty) {
           if (bInfo.step < bInfo.maxStep) {
-            state.boxProgress[boxId] = { step: bInfo.step + 1, drawn: {} };
+            state.boxProgress[boxId] = { step: bInfo.step + 1, drawn: {}, history: hist };
           } else if (boxLoop === "最終箱のみ" || boxLoop === "最終箱") {
-            state.boxProgress[boxId] = { step: bInfo.maxStep, drawn: {} };
+            state.boxProgress[boxId] = { step: bInfo.maxStep, drawn: {}, history: hist };
           } else if (boxLoop === "全ループ") {
-            state.boxProgress[boxId] = { step: 1, drawn: {} };
+            state.boxProgress[boxId] = { step: 1, drawn: {}, history: {} };
           } else {
-            state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
+            state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap, history: hist };
           }
         } else {
-          state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
+          state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap, history: hist };
         }
 
         boxViewSteps[boxId] = state.boxProgress[boxId].step;
@@ -2361,79 +2377,88 @@ renderGrimoireResultBox();
         renderDynamicBanners();
         renderGrimoireResultBox();
       },
-drawDirectBoxCards: function (bannerConfig, drawCount, fallbackPool) {
-var bInfo = getBoxStepItems(bannerConfig.boxId);
-var drawnCards = [];
-for (var n = 0; n < drawCount; n++) {
-var bag = [];
-bInfo.items.forEach(function (it) {
-var used = bInfo.drawnMap[it.index] || 0;
-var rem = Math.max(0, it.total - used);
-for (var c = 0; c < rem; c++) bag.push(it);
-});
-if (bag.length === 0) break;
-var picked = bag[Math.floor(Math.random() * bag.length)];
-bInfo.drawnMap[picked.index] = (bInfo.drawnMap[picked.index] || 0) + 1;
-var t = String(picked.type || "").trim();
-var mRarity = String(picked.movieRarity || "").trim().toUpperCase();
-if (t === "チケット" || t === "ゴールド" || t === "お金") {
-grantSingleItem(picked, fallbackPool);
-var itemRarity = (mRarity === "SSR" || mRarity === "SR" || mRarity === "R")
-? mRarity
-: ((t === "チケット" && String(picked.itemId || picked.label || "").indexOf("SSR") !== -1) ? "SSR" : "SR");
-drawnCards.push({
-rarity: itemRarity,
-name: String(picked.itemId || picked.label || "").trim(),
-isItem: true,
-itemType: t,
-amount: Number(picked.amount || 1)
-});
-} else {
-var resolvedCard = resolveBoxCardFromPool(picked, fallbackPool);
-if (resolvedCard) {
-var finalRarity = (mRarity === "SSR" || mRarity === "SR" || mRarity === "R") ? mRarity : resolvedCard.rarity;
-drawnCards.push({ rarity: finalRarity, name: resolvedCard.name });
-} else {
-var rarityGuess = (mRarity === "SSR" || mRarity === "SR" || mRarity === "R")
-? mRarity
-: ((t === "SSR" || t === "SR" || t === "R") ? t : (picked.isFeatured ? "SSR" : "SR"));
-var cardName = String(picked.itemId || picked.label || "").trim();
-drawnCards.push({ rarity: rarityGuess, name: cardName });
-}
-}
-}
-var allEmpty = true;
-bInfo.items.forEach(function (it) {
-var usedAfter = bInfo.drawnMap[it.index] || 0;
-if (Math.max(0, it.total - usedAfter) > 0) allEmpty = false;
-});
-var loopMode = bannerConfig.boxLoop || "";
-if (allEmpty) {
-if (bInfo.step < bInfo.maxStep) {
-state.boxProgress[bannerConfig.boxId] = { step: bInfo.step + 1, drawn: {} };
-} else if (loopMode === "最終箱のみ" || loopMode === "最終箱") {
-state.boxProgress[bannerConfig.boxId] = { step: bInfo.maxStep, drawn: {} };
-} else if (loopMode === "全ループ") {
-state.boxProgress[bannerConfig.boxId] = { step: 1, drawn: {} };
-} else {
-state.boxProgress[bannerConfig.boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
-}
-} else {
-state.boxProgress[bannerConfig.boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
-}
-boxViewSteps[bannerConfig.boxId] = state.boxProgress[bannerConfig.boxId].step;
-saveData(state);
-renderDynamicBanners();
-return drawnCards.length ? drawnCards : [fallbackPool];
-},
-tryConsumeForPull: function (count, bannerConfig, repeatTimes) {
-if (state.mode !== "real") return true;
-var times = (typeof repeatTimes === "number" && repeatTimes > 0) ? repeatTimes : 1;
-var pulledTimes = bannerConfig ? (state.gachaCounts[bannerConfig.id] || 0) : 0;
-if (bannerConfig && typeof bannerConfig.maxLimit === "number" && bannerConfig.maxLimit > 0 && (pulledTimes + times) > bannerConfig.maxLimit) {
-showSimpleMessage("上限回数に達しています");
-return false;
-}
+      drawDirectBoxCards: function (bannerConfig, drawCount, fallbackPool) {
+        var bInfo = getBoxStepItems(bannerConfig.boxId);
+        var drawnCards = [];
+        for (var n = 0; n < drawCount; n++) {
+          var bag = [];
+          bInfo.items.forEach(function (it) {
+            var used = bInfo.drawnMap[it.index] || 0;
+            var rem = Math.max(0, it.total - used);
+            for (var c = 0; c < rem; c++) bag.push(it);
+          });
+          if (bag.length === 0) break;
+          var picked = bag[Math.floor(Math.random() * bag.length)];
+          bInfo.drawnMap[picked.index] = (bInfo.drawnMap[picked.index] || 0) + 1;
+
+          var t = String(picked.type || "").trim();
+          var mRarity = String(picked.movieRarity || "").trim().toUpperCase();
+
+          if (t === "チケット" || t === "ゴールド" || t === "お金") {
+            grantSingleItem(picked, fallbackPool);
+            var itemRarity = (mRarity === "SSR" || mRarity === "SR" || mRarity === "R")
+              ? mRarity
+              : ((t === "チケット" && String(picked.itemId || picked.label || "").indexOf("SSR") !== -1) ? "SSR" : "SR");
+            drawnCards.push({
+              rarity: itemRarity,
+              name: String(picked.itemId || picked.label || "").trim(),
+              isItem: true,
+              itemType: t,
+              amount: Number(picked.amount || 1)
+            });
+          } else {
+            var resolvedCard = resolveBoxCardFromPool(picked, fallbackPool);
+            if (resolvedCard) {
+              var finalRarity = (mRarity === "SSR" || mRarity === "SR" || mRarity === "R") ? mRarity : resolvedCard.rarity;
+              drawnCards.push({ rarity: finalRarity, name: resolvedCard.name });
+            } else {
+              var rarityGuess = (mRarity === "SSR" || mRarity === "SR" || mRarity === "R")
+                ? mRarity
+                : ((t === "SSR" || t === "SR" || t === "R") ? t : (picked.isFeatured ? "SSR" : "SR"));
+              var cardName = String(picked.itemId || picked.label || "").trim();
+              drawnCards.push({ rarity: rarityGuess, name: cardName });
+            }
+          }
+        }
+
+        var allEmpty = true;
+        bInfo.items.forEach(function (it) {
+          var usedAfter = bInfo.drawnMap[it.index] || 0;
+          if (Math.max(0, it.total - usedAfter) > 0) allEmpty = false;
+        });
+
+        var loopMode = bannerConfig.boxLoop || "";
+        var prevProg = state.boxProgress[bannerConfig.boxId] || { step: bInfo.step, drawn: {}, history: {} };
+        var hist = Object.assign({}, prevProg.history || {});
+        hist[bInfo.step] = Object.assign({}, bInfo.drawnMap);
+
+        if (allEmpty) {
+          if (bInfo.step < bInfo.maxStep) {
+            state.boxProgress[bannerConfig.boxId] = { step: bInfo.step + 1, drawn: {}, history: hist };
+          } else if (loopMode === "最終箱のみ" || loopMode === "最終箱") {
+            state.boxProgress[bannerConfig.boxId] = { step: bInfo.maxStep, drawn: {}, history: hist };
+          } else if (loopMode === "全ループ") {
+            state.boxProgress[bannerConfig.boxId] = { step: 1, drawn: {}, history: {} };
+          } else {
+            state.boxProgress[bannerConfig.boxId] = { step: bInfo.step, drawn: bInfo.drawnMap, history: hist };
+          }
+        } else {
+          state.boxProgress[bannerConfig.boxId] = { step: bInfo.step, drawn: bInfo.drawnMap, history: hist };
+        }
+        boxViewSteps[bannerConfig.boxId] = state.boxProgress[bannerConfig.boxId].step;
+        saveData(state);
+        renderDynamicBanners();
+        return drawnCards.length ? drawnCards : [fallbackPool];
+      },
+      tryConsumeForPull: function (count, bannerConfig, repeatTimes) {
+        if (state.mode !== "real") return true;
+        var times = (typeof repeatTimes === "number" && repeatTimes > 0) ? repeatTimes : 1;
+
+        var pulledTimes = bannerConfig ? (state.gachaCounts[bannerConfig.id] || 0) : 0;
+        if (bannerConfig && typeof bannerConfig.maxLimit === "number" && bannerConfig.maxLimit > 0 && (pulledTimes + times) > bannerConfig.maxLimit) {
+          showSimpleMessage("上限回数に達しています");
+          return false;
+        }
 var consumed = false;
 if (bannerConfig && bannerConfig.ticketName && bannerConfig.ticketCost > 0) {
 var needTickets = bannerConfig.ticketCost * times;
