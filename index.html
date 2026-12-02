@@ -1337,11 +1337,10 @@
         "flex-shrink:0"
       ].join(";");
 
-      var svgNS = "http://w3.org";
-      var svg = document.createElementNS(svgNS, "svg");
-      svg.setAttribute("viewBox", "0 0 100 100");
-      svg.style.width = "84%";
-      svg.style.height = "84%";
+      var svgHolder = document.createElement("div");
+      svgHolder.innerHTML = '<svg viewBox="0 0 100 100" width="84" height="84" style="width:84%;height:84%;display:block;"></svg>';
+      var svg = svgHolder.firstChild;
+      var svgNS = svg.namespaceURI;
 
       var defs = document.createElementNS(svgNS, "defs");
       var grad = document.createElementNS(svgNS, "linearGradient");
