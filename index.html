@@ -1193,6 +1193,40 @@
         inlineBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
         pullLogs();
       }
+      try {
+        const savedName = localStorage.getItem("gacha_player_v6");
+        if (savedName) document.getElementById("playerName").value = toNFC(savedName);
+      } catch {}
+
+      try {
+        const cached = JSON.parse(localStorage.getItem("gacha_logs_v6") || "[]");
+        if (Array.isArray(cached)) logs = cached.map(normalizeLogItem).slice(0, 10);
+      } catch {}
+
+      renderLogs();
+      loadExternalPool();
+      pullLogs();
+
+      const p1 = document.getElementById("pull1Btn");
+      const p10 = document.getElementById("pull10Btn");
+      if (p1) p1.onclick = () => runPull(1);
+      if (p10) p10.onclick = () => runPull(10);
+      window.runPull = runPull;
+      document.getElementById("singleStage").onclick = () => advanceSingle();
+
+      document.getElementById("skipBtn").onclick = (e) => {
+        e.stopPropagation();
+        if (phase === "video") {
+          enterSingleFullscreen();
+        } else {
+          finishToHomeAndShowResults();
+        }
+      };
+
+      document.getElementById("closeResultBtn").onclick = () => {
+        document.getElementById("resultInlineBox").classList.remove("active");
+      };
+    })();
 
   </script>
   <script>
