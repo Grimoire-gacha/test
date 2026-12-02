@@ -1124,23 +1124,18 @@
 
         const colorVar = `var(--${card.rarity.toLowerCase()})`;
 
-        if (card.isItem && window.GachaSystem && window.GachaSystem.createItemIconNode) {
-          hero.textContent = "";
-          const iconWrap = document.createElement("div");
-          iconWrap.style.cssText = "flex:1; display:flex; align-items:center; justify-content:center; width:100%;";
-          iconWrap.appendChild(window.GachaSystem.createItemIconNode(card.itemType, card.name, 190));
-
-          const rarityEl = document.createElement("div");
-          rarityEl.className = "hero-rarity";
-          rarityEl.style.color = colorVar;
-          rarityEl.textContent = card.itemType === "チケット" ? "TICKET" : card.itemType;
-
-          const nameEl = document.createElement("div");
-          nameEl.className = "hero-name";
-          nameEl.style.color = colorVar;
-          nameEl.textContent = card.amount > 1 ? `${card.name} ×${card.amount}` : card.name;
-
-          hero.append(iconWrap, rarityEl, nameEl);
+        if (card.isItem) {
+          const iconNode = (window.GachaSystem && window.GachaSystem.createItemIconNode)
+            ? window.GachaSystem.createItemIconNode(card.itemType, card.name, 180)
+            : null;
+          hero.innerHTML = `
+            <div id="heroItemIconSlot" style="width:100%; height:240px; display:flex; align-items:center; justify-content:center; margin:0 auto 10px;"></div>
+            <div class="hero-rarity" style="color:${colorVar}">${card.itemType === "チケット" ? "TICKET" : esc(card.itemType)}</div>
+            <div class="hero-name" style="color:${colorVar}">${esc(card.amount > 1 ? `${card.name} ×${card.amount}` : card.name)}</div>
+          `;
+          if (iconNode) {
+            document.getElementById("heroItemIconSlot").appendChild(iconNode);
+          }
         } else {
           const imgSrc = getCardImageSrc(card.name);
           hero.innerHTML = `
@@ -1182,17 +1177,17 @@
           const el = document.createElement("div");
           el.className = `sum-card ${card.rarity}`;
 
-          if (card.isItem && window.GachaSystem && window.GachaSystem.createItemIconNode) {
-            const iconWrap = document.createElement("div");
-            iconWrap.style.cssText = "flex:1; display:flex; align-items:center; justify-content:center; width:100%; min-height:155px;";
-            iconWrap.appendChild(window.GachaSystem.createItemIconNode(card.itemType, card.name, 115));
-
-            const labelEl = document.createElement("div");
-            labelEl.className = "sum-label";
-            labelEl.style.color = colorVar;
-            labelEl.textContent = card.amount > 1 ? `${card.name} ×${card.amount}` : card.name;
-
-            el.append(iconWrap, labelEl);
+          if (card.isItem) {
+            const iconNode = (window.GachaSystem && window.GachaSystem.createItemIconNode)
+              ? window.GachaSystem.createItemIconNode(card.itemType, card.name, 105)
+              : null;
+            el.innerHTML = `
+              <div class="sum-item-slot" style="width:100%; aspect-ratio:3/4; display:flex; align-items:center; justify-content:center; background:#0b1020; border-radius:6px; margin-bottom:5px;"></div>
+              <div class="sum-label" style="color:${colorVar}">${esc(card.amount > 1 ? `${card.name} ×${card.amount}` : card.name)}</div>
+            `;
+            if (iconNode) {
+              el.querySelector(".sum-item-slot").appendChild(iconNode);
+            }
           } else {
             const imgSrc = getCardImageSrc(card.name);
             el.innerHTML = `
@@ -2240,97 +2235,133 @@ clearLastBoxResult: function () {
 lastBoxSummary = null;
 renderGrimoireResultBox();
 },
-grantFixedBonusItems: function (bannerConfig, repeatTimes) {
-if (!bannerConfig || !bannerConfig.bonusItemName) {
-renderBonusRewards([]);
-return;
-}
-var times = (typeof repeatTimes === "number" && repeatTimes > 0) ? repeatTimes : 1;
-var names = String(bannerConfig.bonusItemName).split(",").map(function (s) { return s.trim(); }).filter(Boolean);
-var counts = String(bannerConfig.bonusItemCount || "1").split(",").map(function (s) { return Number(s.trim()) || 1; });
-var grantedList = [];
-var bucket = state.mode === "real" ? state.real : state.sim;
-names.forEach(function (itemName, idx) {
-var baseAmt = counts[idx] !== undefined ? counts[idx] : (counts[0] || 1);
-var totalAmt = baseAmt * times;
-if (totalAmt <= 0) return;
-if (itemName === "ゴールド") {
-if (state.mode === "real") state.gold += totalAmt;
-grantedList.push({ name: "ゴールド", unitText: "+" + totalAmt.toLocaleString() + "G" });
-} else if (itemName === "お金") {
-if (state.mode === "real") state.allowance += totalAmt;
-grantedList.push({ name: "お金", unitText: "+" + totalAmt.toLocaleString() + "円" });
-} else {
-if (state.mode === "real") {
-state.tickets[itemName] = (state.tickets[itemName] || 0) + totalAmt;
-}
-grantedList.push({ name: itemName, unitText: "×" + totalAmt.toLocaleString() });
-}
-});
-if (state.mode === "real" && grantedList.length > 0) {
-saveData(state);
-updateUI();
-}
-renderBonusRewards(state.mode === "real" ? grantedList : []);
-},
-drawBonusBox: function (boxId, drawCount, cardPool, boxLoop) {
-var bInfo = getBoxStepItems(boxId);
-if (!bInfo.items.length) return;
-var beforeMap = {};
-bInfo.items.forEach(function (it) {
-var used = bInfo.drawnMap[it.index] || 0;
-beforeMap[it.index] = Math.max(0, it.total - used);
-});
-for (var n = 0; n < drawCount; n++) {
-var bag = [];
-bInfo.items.forEach(function (it) {
-var used = bInfo.drawnMap[it.index] || 0;
-var rem = Math.max(0, it.total - used);
-for (var c = 0; c < rem; c++) bag.push(it);
-});
-if (bag.length === 0) break;
-var picked = bag[Math.floor(Math.random() * bag.length)];
-bInfo.drawnMap[picked.index] = (bInfo.drawnMap[picked.index] || 0) + 1;
-grantSingleItem(picked, cardPool);
-}
-var rows = [];
-var allEmpty = true;
-bInfo.items.forEach(function (it) {
-var usedAfter = bInfo.drawnMap[it.index] || 0;
-var afterRem = Math.max(0, it.total - usedAfter);
-if (afterRem > 0) allEmpty = false;
-rows.push({
-label: it.label,
-isFeatured: it.isFeatured,
-before: beforeMap[it.index],
-after: afterRem,
-total: it.total
-});
-});
-lastBoxSummary = {
-step: bInfo.step,
-maxStep: bInfo.maxStep,
-rows: rows
-};
-if (allEmpty) {
-if (bInfo.step < bInfo.maxStep) {
-state.boxProgress[boxId] = { step: bInfo.step + 1, drawn: {} };
-} else if (boxLoop === "最終箱のみ" || boxLoop === "最終箱") {
-state.boxProgress[boxId] = { step: bInfo.maxStep, drawn: {} };
-} else if (boxLoop === "全ループ") {
-state.boxProgress[boxId] = { step: 1, drawn: {} };
-} else {
-state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
-}
-} else {
-state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
-}
-boxViewSteps[boxId] = state.boxProgress[boxId].step;
-saveData(state);
-updateUI();
-renderDynamicBanners();
-renderGrimoireResultBox();
-},
+      grantFixedBonusItems: function (bannerConfig, repeatTimes) {
+        window._currentRunBonusItems = [];
+        if (!bannerConfig || !bannerConfig.bonusItemName) {
+          renderBonusRewards([]);
+          return;
+        }
+        var times = (typeof repeatTimes === "number" && repeatTimes > 0) ? repeatTimes : 1;
+        var names = String(bannerConfig.bonusItemName).split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+        var counts = String(bannerConfig.bonusItemCount || "1").split(",").map(function (s) { return Number(s.trim()) || 1; });
+
+        names.forEach(function (itemName, idx) {
+          var baseAmt = counts[idx] !== undefined ? counts[idx] : (counts[0] || 1);
+          var totalAmt = baseAmt * times;
+          if (totalAmt <= 0) return;
+
+          if (itemName === "ゴールド") {
+            if (state.mode === "real") state.gold += totalAmt;
+            window._currentRunBonusItems.push({ name: "ゴールド", unitText: "+" + totalAmt.toLocaleString() + "G" });
+          } else if (itemName === "お金") {
+            if (state.mode === "real") state.allowance += totalAmt;
+            window._currentRunBonusItems.push({ name: "お金", unitText: "+" + totalAmt.toLocaleString() + "円" });
+          } else {
+            if (state.mode === "real") {
+              state.tickets[itemName] = (state.tickets[itemName] || 0) + totalAmt;
+            }
+            window._currentRunBonusItems.push({ name: itemName, unitText: "×" + totalAmt.toLocaleString() });
+          }
+        });
+
+        if (state.mode === "real" && window._currentRunBonusItems.length > 0) {
+          saveData(state);
+          updateUI();
+        }
+        renderBonusRewards(state.mode === "real" ? window._currentRunBonusItems : []);
+      },
+      drawBonusBox: function (boxId, drawCount, cardPool, boxLoop) {
+        var bInfo = getBoxStepItems(boxId);
+        if (!bInfo.items.length) return;
+
+        var beforeMap = {};
+        bInfo.items.forEach(function (it) {
+          var used = bInfo.drawnMap[it.index] || 0;
+          beforeMap[it.index] = Math.max(0, it.total - used);
+        });
+
+        var wonMap = {};
+        var wonOrder = [];
+
+        for (var n = 0; n < drawCount; n++) {
+          var bag = [];
+          bInfo.items.forEach(function (it) {
+            var used = bInfo.drawnMap[it.index] || 0;
+            var rem = Math.max(0, it.total - used);
+            for (var c = 0; c < rem; c++) bag.push(it);
+          });
+          if (bag.length === 0) break;
+          var picked = bag[Math.floor(Math.random() * bag.length)];
+          bInfo.drawnMap[picked.index] = (bInfo.drawnMap[picked.index] || 0) + 1;
+          var resolvedCard = grantSingleItem(picked, cardPool);
+
+          var t = String(picked.type || "").trim();
+          var amt = Number(picked.amount || 1);
+          var dispName = resolvedCard ? resolvedCard.name : String(picked.itemId || picked.label || "").trim();
+          var key = t + "::" + dispName;
+          if (!wonMap[key]) {
+            wonMap[key] = { type: t, name: dispName, total: 0 };
+            wonOrder.push(key);
+          }
+          wonMap[key].total += amt;
+        }
+
+        var bonusList = (state.mode === "real" && Array.isArray(window._currentRunBonusItems)) ? window._currentRunBonusItems.slice() : [];
+        if (state.mode === "real") {
+          wonOrder.forEach(function (k) {
+            var w = wonMap[k];
+            if (w.type === "ゴールド") {
+              bonusList.push({ name: "ゴールド", unitText: "+" + w.total.toLocaleString() + "G" });
+            } else if (w.type === "お金") {
+              bonusList.push({ name: "お金", unitText: "+" + w.total.toLocaleString() + "円" });
+            } else {
+              bonusList.push({ name: w.name, unitText: "×" + w.total.toLocaleString() });
+            }
+          });
+        }
+        renderBonusRewards(bonusList);
+
+        var rows = [];
+        var allEmpty = true;
+        bInfo.items.forEach(function (it) {
+          var usedAfter = bInfo.drawnMap[it.index] || 0;
+          var afterRem = Math.max(0, it.total - usedAfter);
+          if (afterRem > 0) allEmpty = false;
+          rows.push({
+            label: it.label,
+            isFeatured: it.isFeatured,
+            before: beforeMap[it.index],
+            after: afterRem,
+            total: it.total
+          });
+        });
+
+        lastBoxSummary = {
+          step: bInfo.step,
+          maxStep: bInfo.maxStep,
+          rows: rows
+        };
+
+        if (allEmpty) {
+          if (bInfo.step < bInfo.maxStep) {
+            state.boxProgress[boxId] = { step: bInfo.step + 1, drawn: {} };
+          } else if (boxLoop === "最終箱のみ" || boxLoop === "最終箱") {
+            state.boxProgress[boxId] = { step: bInfo.maxStep, drawn: {} };
+          } else if (boxLoop === "全ループ") {
+            state.boxProgress[boxId] = { step: 1, drawn: {} };
+          } else {
+            state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
+          }
+        } else {
+          state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
+        }
+
+        boxViewSteps[boxId] = state.boxProgress[boxId].step;
+        saveData(state);
+        updateUI();
+        renderDynamicBanners();
+        renderGrimoireResultBox();
+      },
 drawDirectBoxCards: function (bannerConfig, drawCount, fallbackPool) {
 var bInfo = getBoxStepItems(bannerConfig.boxId);
 var drawnCards = [];
