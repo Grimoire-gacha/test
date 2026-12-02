@@ -525,16 +525,12 @@
     <h1>ガチャシミュレーター</h1>
   </header>
 
-    <main>
+  <main>
     <section class="box">
       <div class="player-row" style="margin-bottom: 0;">
         <label for="playerName">プレイヤー名</label>
         <input id="playerName" type="text" maxlength="16" placeholder="ゲスト">
       </div>
-    </section>
-
-    <section class="box" id="gachaBox1" style="text-align:center; color:#9aa6bd; font-size:13px; padding:20px;">
-      ガチャデータを読み込み中...
     </section>
 
     <section class="result-inline-box" id="resultInlineBox">
@@ -543,6 +539,10 @@
         <button class="btn" id="closeResultBtn" type="button">閉じる</button>
       </div>
       <div class="summary-grid" id="summaryGrid"></div>
+    </section>
+
+    <section class="box" id="gachaBox1" style="text-align:center; color:#9aa6bd; font-size:13px; padding:20px;">
+      ガチャデータを読み込み中...
     </section>
 
     <section class="box">
@@ -958,8 +958,8 @@
         return "R";
       }
 
-      async function runPull(count, bannerConfig) {
-        if (window.GachaSystem && !window.GachaSystem.tryConsumeForPull(count, bannerConfig)) {
+      async function runPull(count, bannerConfig, repeatTimes) {
+        if (window.GachaSystem && !window.GachaSystem.tryConsumeForPull(count, bannerConfig, repeatTimes)) {
           return;
         }
 
@@ -990,7 +990,7 @@
           }
         }
 
-        const srOrBetter = pulls.filter(c => c.rarity === "SR" || c.rarity === "SSR");
+        const srOrBetter = pulls.filter(c => !c.isItem && (c.rarity === "SR" || c.rarity === "SSR"));
         if (srOrBetter.length > 0) {
           const tsText = formatTime(new Date());
           for (let i = 0; i < srOrBetter.length; i++) {
@@ -1109,14 +1109,33 @@
         void hero.offsetWidth;
         hero.style.animation = "";
 
-        const imgSrc = getCardImageSrc(card.name);
         const colorVar = `var(--${card.rarity.toLowerCase()})`;
 
-        hero.innerHTML = `
-          <img class="hero-img" src="${imgSrc}" alt="${esc(card.name)}">
-          <div class="hero-rarity" style="color:${colorVar}">${card.rarity}</div>
-          <div class="hero-name" style="color:${colorVar}">${esc(card.name)}</div>
-        `;
+        if (card.isItem && window.GachaSystem && window.GachaSystem.createItemIconNode) {
+          hero.textContent = "";
+          const iconWrap = document.createElement("div");
+          iconWrap.style.cssText = "flex:1; display:flex; align-items:center; justify-content:center; width:100%;";
+          iconWrap.appendChild(window.GachaSystem.createItemIconNode(card.itemType, card.name, 190));
+
+          const rarityEl = document.createElement("div");
+          rarityEl.className = "hero-rarity";
+          rarityEl.style.color = colorVar;
+          rarityEl.textContent = card.itemType === "チケット" ? "TICKET" : card.itemType;
+
+          const nameEl = document.createElement("div");
+          nameEl.className = "hero-name";
+          nameEl.style.color = colorVar;
+          nameEl.textContent = card.amount > 1 ? `${card.name} ×${card.amount}` : card.name;
+
+          hero.append(iconWrap, rarityEl, nameEl);
+        } else {
+          const imgSrc = getCardImageSrc(card.name);
+          hero.innerHTML = `
+            <img class="hero-img" src="${imgSrc}" alt="${esc(card.name)}">
+            <div class="hero-rarity" style="color:${colorVar}">${card.rarity}</div>
+            <div class="hero-name" style="color:${colorVar}">${esc(card.name)}</div>
+          `;
+        }
 
         hint.textContent = currentIndex < pulls.length - 1
           ? "画面をタップして次のカードへ"
@@ -1146,14 +1165,28 @@
         grid.innerHTML = "";
 
         pulls.forEach((card) => {
-          const imgSrc = getCardImageSrc(card.name);
           const colorVar = `var(--${card.rarity.toLowerCase()})`;
           const el = document.createElement("div");
           el.className = `sum-card ${card.rarity}`;
-          el.innerHTML = `
-            <img class="sum-img" src="${imgSrc}" alt="${esc(card.name)}">
-            <div class="sum-label" style="color:${colorVar}">[${card.rarity}] ${esc(card.name)}</div>
-          `;
+
+          if (card.isItem && window.GachaSystem && window.GachaSystem.createItemIconNode) {
+            const iconWrap = document.createElement("div");
+            iconWrap.style.cssText = "flex:1; display:flex; align-items:center; justify-content:center; width:100%; min-height:155px;";
+            iconWrap.appendChild(window.GachaSystem.createItemIconNode(card.itemType, card.name, 115));
+
+            const labelEl = document.createElement("div");
+            labelEl.className = "sum-label";
+            labelEl.style.color = colorVar;
+            labelEl.textContent = card.amount > 1 ? `${card.name} ×${card.amount}` : card.name;
+
+            el.append(iconWrap, labelEl);
+          } else {
+            const imgSrc = getCardImageSrc(card.name);
+            el.innerHTML = `
+              <img class="sum-img" src="${imgSrc}" alt="${esc(card.name)}">
+              <div class="sum-label" style="color:${colorVar}">[${card.rarity}] ${esc(card.name)}</div>
+            `;
+          }
           grid.appendChild(el);
         });
 
@@ -1161,46 +1194,12 @@
         pullLogs();
       }
 
-      try {
-        const savedName = localStorage.getItem("gacha_player_v6");
-        if (savedName) document.getElementById("playerName").value = toNFC(savedName);
-      } catch {}
-
-      try {
-        const cached = JSON.parse(localStorage.getItem("gacha_logs_v6") || "[]");
-        if (Array.isArray(cached)) logs = cached.map(normalizeLogItem).slice(0, 10);
-      } catch {}
-
-      renderLogs();
-      loadExternalPool();
-      pullLogs();
-
-      const p1 = document.getElementById("pull1Btn");
-      const p10 = document.getElementById("pull10Btn");
-      if (p1) p1.onclick = () => runPull(1);
-      if (p10) p10.onclick = () => runPull(10);
-      window.runPull = runPull;      
-      document.getElementById("singleStage").onclick = () => advanceSingle();
-
-      document.getElementById("skipBtn").onclick = (e) => {
-        e.stopPropagation();
-        if (phase === "video") {
-          enterSingleFullscreen();
-        } else {
-          finishToHomeAndShowResults();
-        }
-      };
-
-      document.getElementById("closeResultBtn").onclick = () => {
-        document.getElementById("resultInlineBox").classList.remove("active");
-      };
-    })();
-
   </script>
   <script>
   (function () {
     var ADMIN_GAS_URL = "https://script.google.com/macros/s/AKfycbxxwCC_QIUTG-wfC7aidb_60oz4LYduNJzJmGhCPwVyljo-b0KGX0B2t-FbEAx9mKXgyw/exec";
     var STORAGE_KEY = "grimoire_gacha_save_v1";
+    var ADMIN_CACHE_KEY = "grimoire_admin_cache_v1";
     var MONTHLY_ALLOWANCE = 50000;
     var DEFAULT_REAL_COST = 3000;
 
@@ -1259,7 +1258,6 @@
     }
 
     var state = loadSaveData();
-    var ADMIN_CACHE_KEY = "grimoire_admin_cache_v1";
     var adminData = { gachas: [], gifts: [], boxes: [] };
     try {
       var cachedAdmin = JSON.parse(localStorage.getItem(ADMIN_CACHE_KEY) || "null");
@@ -1267,7 +1265,10 @@
         adminData = cachedAdmin;
       }
     } catch (e) {}
+
     var lastBoxSummary = null;
+    var activeMainTab = "レア";
+    var activeSubTab = "";
 
     function el(tag, className, text) {
       var node = document.createElement(tag);
@@ -1276,6 +1277,96 @@
       return node;
     }
 
+    function createItemIconNode(itemType, itemName, sizePx) {
+      var size = sizePx || 120;
+      var wrap = document.createElement("div");
+      wrap.style.cssText = [
+        "width:" + size + "px",
+        "height:" + size + "px",
+        "border-radius:14px",
+        "border:3px solid #ffffff",
+        "background:linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%)",
+        "display:flex",
+        "align-items:center",
+        "justify-content:center",
+        "box-shadow:0 4px 14px rgba(0,0,0,0.45)",
+        "flex-shrink:0"
+      ].join(";");
+
+      var svgNS = "http://w3.org";
+      var svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "0 0 100 100");
+      svg.style.width = "84%";
+      svg.style.height = "84%";
+
+      var defs = document.createElementNS(svgNS, "defs");
+      var grad = document.createElementNS(svgNS, "linearGradient");
+      var gradId = "grad_" + Math.random().toString(36).slice(2, 9);
+      grad.setAttribute("id", gradId);
+      grad.setAttribute("x1", "0%");
+      grad.setAttribute("y1", "0%");
+      grad.setAttribute("x2", "100%");
+      grad.setAttribute("y2", "100%");
+
+      var isSSR = String(itemName || "").indexOf("SSR") !== -1;
+      if (itemType === "チケット" && isSSR) {
+        var stops = [
+          { offset: "0%",   color: "#ff6b6b" },
+          { offset: "25%",  color: "#ffd43b" },
+          { offset: "50%",  color: "#51cf66" },
+          { offset: "75%",  color: "#339af0" },
+          { offset: "100%", color: "#cc5de8" }
+        ];
+        stops.forEach(function (st) {
+          var s = document.createElementNS(svgNS, "stop");
+          s.setAttribute("offset", st.offset);
+          s.setAttribute("stop-color", st.color);
+          grad.appendChild(s);
+        });
+      } else {
+        var s1 = document.createElementNS(svgNS, "stop");
+        s1.setAttribute("offset", "0%");
+        s1.setAttribute("stop-color", "#fff3bf");
+        var s2 = document.createElementNS(svgNS, "stop");
+        s2.setAttribute("offset", "50%");
+        s2.setAttribute("stop-color", "#fcc419");
+        var s3 = document.createElementNS(svgNS, "stop");
+        s3.setAttribute("offset", "100%");
+        s3.setAttribute("stop-color", "#e67700");
+        grad.append(s1, s2, s3);
+      }
+      defs.appendChild(grad);
+      svg.appendChild(defs);
+
+      var g = document.createElementNS(svgNS, "g");
+      g.setAttribute("transform", "rotate(-18 50 50)");
+
+      var rect = document.createElementNS(svgNS, "rect");
+      rect.setAttribute("x", "12");
+      rect.setAttribute("y", "28");
+      rect.setAttribute("width", "76");
+      rect.setAttribute("height", "44");
+      rect.setAttribute("rx", "5");
+      rect.setAttribute("fill", "url(#" + gradId + ")");
+      rect.setAttribute("stroke", "#ffffff");
+      rect.setAttribute("stroke-width", "2.5");
+
+      var txt = document.createElementNS(svgNS, "text");
+      txt.setAttribute("x", "50");
+      txt.setAttribute("y", "55");
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("font-family", "sans-serif");
+      txt.setAttribute("font-weight", "900");
+      txt.setAttribute("font-size", "15");
+      txt.setAttribute("letter-spacing", "1");
+      txt.setAttribute("fill", isSSR ? "#ffffff" : "#5c3c00");
+      txt.textContent = itemType === "チケット" ? "TICKET" : (itemType === "ゴールド" ? "GOLD" : "MONEY");
+
+      g.append(rect, txt);
+      svg.appendChild(g);
+      wrap.appendChild(svg);
+      return wrap;
+    }
     function injectShopUI() {
       if (document.getElementById("uiAllowance")) return;
       var style = document.createElement("style");
@@ -1289,7 +1380,14 @@
         ".wallet-pill { background: #121620; border: 1px solid #35405c; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 6px; color: #f6f8fc; }",
         ".wallet-plus-btn { background: linear-gradient(180deg, #38d9a9, #0ca678); color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 15px; font-weight: 900; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }",
         ".bag-open-btn { background: #1e293b; border: 1px solid #475569; color: #f8fafc; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; cursor: pointer; }",
-        ".dynamic-gacha-box { margin-top: 14px; }",
+        ".main-tab-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }",
+        ".main-tab-btn { background: #1e293b; border: 2px solid #334155; color: #94a3b8; border-radius: 10px; padding: 10px 8px; font-size: 15px; font-weight: 900; cursor: pointer; transition: 0.15s; }",
+        ".main-tab-btn.active { background: linear-gradient(180deg, #3b82f6, #1d4ed8); border-color: #60a5fa; color: #ffffff; box-shadow: 0 2px 10px rgba(59,130,246,0.35); }",
+        ".sub-tab-bar { display: grid; gap: 6px; margin-top: 12px; }",
+        ".sub-tab-btn { background: #161d2d; border: 1.5px solid #334155; color: #94a3b8; border-radius: 8px; padding: 8px 6px; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }",
+        ".sub-tab-btn.active { background: #2563eb; border-color: #93c5fd; color: #ffffff; }",
+        ".sub-tab-btn.locked { cursor: default; }",
+        ".dynamic-gacha-box { margin-top: 12px; }",
         ".dynamic-gacha-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }",
         ".dynamic-gacha-title { font-size: 16px; font-weight: 900; color: #f8fafc; }",
         ".grimoire-box-panel { background: #0f172a; border: 1px solid #3b82f6; border-radius: 10px; padding: 10px 12px; margin-top: 12px; }",
@@ -1300,6 +1398,7 @@
         ".featured-red { color: #ef4444; font-weight: 900; }",
         ".grimoire-next-btn { width: 100%; margin-top: 10px; background: linear-gradient(180deg, #3b82f6, #1d4ed8); color: #fff; border: none; border-radius: 8px; padding: 8px; font-size: 12px; font-weight: 900; cursor: pointer; }",
         ".zero-red { color: #ef4444; font-weight: 900; }",
+        ".multi-pull-sub { font-size: 12px; font-weight: 800; opacity: 0.95; margin-top: 2px; }",
         ".gs-modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); z-index: 100; display: none; align-items: center; justify-content: center; padding: 14px; }",
         ".gs-modal-overlay.active { display: flex; }",
         ".gs-shop-window { width: 100%; max-width: 440px; max-height: 88dvh; background: #f1f5f9; border: 4px solid #228be6; border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; color: #1e293b; }",
@@ -1326,7 +1425,6 @@
         ".gs-code-input { width: 100%; padding: 10px 12px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 16px; font-weight: 800; margin-top: 8px; text-align: center; }"
       ].join("\n");
       document.head.appendChild(style);
-
       var header = document.querySelector("header") || document.body;
       var walletDiv = el("div", "wallet-bar");
 
@@ -1334,469 +1432,657 @@
       var toggleLabel = Object.assign(el("span"), { id: "modeToggleLabel", textContent: "シミュレーター" });
       var toggleTrack = el("span", "mode-toggle-track");
       toggleTrack.appendChild(el("span", "mode-toggle-thumb"));
-toggleBtn.append(toggleLabel, toggleTrack);
-var bagBtn = Object.assign(el("button", "bag-open-btn", "持ち物"), { id: "openBagBtn", type: "button" });
-var pill1 = el("div", "wallet-pill");
-pill1.append(Object.assign(el("span"), { id: "uiAllowance", textContent: "0" }), "円");
-var pill2 = el("div", "wallet-pill");
-var plusBtn = Object.assign(el("button", "wallet-plus-btn", "＋"), { id: "openShopBtn", type: "button" });
-pill2.append(Object.assign(el("span"), { id: "uiGold", textContent: "0" }), "G ", plusBtn);
-walletDiv.append(toggleBtn, bagBtn, pill1, pill2);
-if (document.querySelector("header")) {
-header.appendChild(walletDiv);
-} else {
-document.body.insertBefore(walletDiv, document.body.firstChild);
-}
-var defaultGachaBox = document.getElementById("gachaBox1") || document.querySelector("main .box, .wrap .box, .box");
-if (defaultGachaBox && !document.getElementById("dynamicGachaContainer")) {
-var dynContainer = Object.assign(el("div"), { id: "dynamicGachaContainer" });
-defaultGachaBox.parentNode.insertBefore(dynContainer, defaultGachaBox.nextSibling);
-}
-var resultInlineBox = document.getElementById("resultInlineBox");
-if (resultInlineBox && !document.getElementById("grimoireResultBox")) {
-var gResBox = Object.assign(el("div", "grimoire-box-panel"), { id: "grimoireResultBox" });
-gResBox.style.display = "none";
-resultInlineBox.appendChild(gResBox);
-}
-var shopModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsShopModal" });
-var shopWin = el("div", "gs-shop-window");
-var shopHead = el("div", "gs-shop-header");
-shopHead.appendChild(el("span", "", "ゴールド購入"));
-var shopSub = el("div", "gs-shop-subbar");
-var subAllow = el("span");
-subAllow.append("所持金: ", Object.assign(el("strong"), { id: "shopAllowanceText", textContent: "0" }), "円");
-var subGold = el("span");
-subGold.append("所持ゴールド: ", Object.assign(el("strong"), { id: "shopGoldText", textContent: "0" }), "G");
-shopSub.append(subAllow, subGold);
-var packListEl = Object.assign(el("div", "gs-pack-list"), { id: "gsPackList" });
-var shopFoot = el("div", "gs-shop-footer");
-var shopCodeBtn = Object.assign(el("button", "gs-shop-code-btn", "シリアルコード入力"), { id: "shopOpenCodeBtn", type: "button" });
-var closeShopBtn = Object.assign(el("button", "gs-close-btn", "閉じる"), { id: "closeShopBtn", type: "button" });
-shopFoot.append(shopCodeBtn, closeShopBtn);
-shopWin.append(shopHead, shopSub, packListEl, shopFoot);
-shopModal.appendChild(shopWin);
-var bagModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsBagModal" });
-var bagWin = el("div", "gs-shop-window");
-var bagHead = el("div", "gs-shop-header");
-bagHead.appendChild(el("span", "", "持ち物"));
-var bagListEl = Object.assign(el("div", "gs-pack-list"), { id: "gsBagList" });
-var bagFoot = el("div", "gs-shop-footer");
-var closeBagBtn = Object.assign(el("button", "gs-close-btn", "閉じる"), { id: "closeBagBtn", type: "button" });
-bagFoot.appendChild(closeBagBtn);
-bagWin.append(bagHead, bagListEl, bagFoot);
-bagModal.appendChild(bagWin);
-var confirmModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsConfirmModal" });
-confirmModal.style.zIndex = "110";
-var confirmBox = el("div", "gs-dialog-box");
-var confirmHead = el("div", "gs-shop-header");
-confirmHead.appendChild(el("span", "", "購入確認"));
-var confirmBody = Object.assign(el("div", "gs-dialog-body"), { id: "gsConfirmText" });
-var confirmBtns = el("div", "gs-dialog-btns");
-var btnNo = Object.assign(el("button", "gs-btn-no", "いいえ"), { id: "gsConfirmNo", type: "button" });
-var btnYes = Object.assign(el("button", "gs-btn-yes", "はい"), { id: "gsConfirmYes", type: "button" });
-confirmBtns.append(btnNo, btnYes);
-confirmBox.append(confirmHead, confirmBody, confirmBtns);
-confirmModal.appendChild(confirmBox);
-var codeModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsCodeModal" });
-codeModal.style.zIndex = "115";
-var codeBox = el("div", "gs-dialog-box");
-var codeHead = el("div", "gs-shop-header");
-codeHead.appendChild(el("span", "", "シリアルコード入力"));
-var codeBody = el("div", "gs-dialog-body");
-codeBody.append(el("div", "", "コードを入力してください"));
-var codeInput = Object.assign(el("input", "gs-code-input"), { id: "gsCodeInput", type: "text", placeholder: "コードを入力" });
-codeBody.appendChild(codeInput);
-var codeBtns = el("div", "gs-dialog-btns");
-var btnCodeCancel = Object.assign(el("button", "gs-btn-no", "閉じる"), { id: "gsCodeCancel", type: "button" });
-var btnCodeSubmit = Object.assign(el("button", "gs-btn-yes", "受け取る"), { id: "gsCodeSubmit", type: "button" });
-codeBtns.append(btnCodeCancel, btnCodeSubmit);
-codeBox.append(codeHead, codeBody, codeBtns);
-codeModal.appendChild(codeBox);
-var resultModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsResultModal" });
-resultModal.style.zIndex = "120";
-var resultBox = el("div", "gs-dialog-box");
-var resultBody = Object.assign(el("div", "gs-dialog-body"), { id: "gsResultText" });
-var resultBtns = el("div", "gs-dialog-btns single");
-var btnResClose = Object.assign(el("button", "gs-close-btn", "閉じる"), { id: "gsResultClose", type: "button" });
-resultBtns.appendChild(btnResClose);
-resultBox.append(resultBody, resultBtns);
-resultModal.appendChild(resultBox);
-document.body.append(shopModal, bagModal, confirmModal, codeModal, resultModal);
-GOLD_PACKS.forEach(function (pack) {
-var btn = Object.assign(el("button", "gs-pack-card"), { type: "button" });
-var info = el("div", "gs-pack-info");
-var title = el("div", "gs-pack-title", pack.name + "（" + pack.price.toLocaleString() + "円）");
-var gold = el("div", "gs-pack-gold", pack.gold.toLocaleString() + "ゴールド獲得 ");
-if (pack.bonus > 0) {
-gold.appendChild(el("span", "gs-bonus-badge", "+" + pack.bonus.toLocaleString() + "G おまけ"));
-}
-info.append(title, gold);
-btn.appendChild(info);
-btn.onclick = function () { openConfirmDialog(pack); };
-packListEl.appendChild(btn);
-});
-plusBtn.onclick = function () { updateUI(); shopModal.classList.add("active"); };
-closeShopBtn.onclick = function () { shopModal.classList.remove("active"); };
-bagBtn.onclick = function () { renderBagModal(); bagModal.classList.add("active"); };
-closeBagBtn.onclick = function () { bagModal.classList.remove("active"); };
-btnNo.onclick = function () { confirmModal.classList.remove("active"); };
-btnResClose.onclick = function () { resultModal.classList.remove("active"); };
-shopCodeBtn.onclick = function () {
-shopModal.classList.remove("active");
-codeInput.value = "";
-codeModal.classList.add("active");
-};
-btnCodeCancel.onclick = function () { codeModal.classList.remove("active"); };
-btnCodeSubmit.onclick = function () { redeemSerialCode(codeInput.value.trim()); };
-toggleBtn.onclick = function () { switchMode(state.mode === "sim" ? "real" : "sim"); };
-}
-function renderBagModal() {
-var listEl = document.getElementById("gsBagList");
-if (!listEl) return;
-listEl.textContent = "";
-var ticketKeys = Object.keys(state.tickets || {}).filter(function (name) {
-return (state.tickets[name] || 0) > 0;
-});
-if (ticketKeys.length === 0) {
-listEl.appendChild(el("div", "gs-bag-empty", "現在所持しているチケット・アイテムはありません"));
-return;
-}
-ticketKeys.forEach(function (name) {
-var count = state.tickets[name];
-var row = el("div", "gs-bag-item");
-row.append(
-el("span", "", name),
-el("span", "gs-bag-count", count.toLocaleString() + "枚")
-);
-listEl.appendChild(row);
-});
-}
-function showSimpleMessage(msg) {
-var resBox = document.getElementById("gsResultText");
-var resModal = document.getElementById("gsResultModal");
-resBox.textContent = msg;
-resModal.classList.add("active");
-}
-function formatRatioWithRedZero(current, total) {
-var span = document.createElement("span");
-if (current === 0) {
-span.append(el("span", "zero-red", "0"), "/" + total);
-} else {
-span.textContent = current + "/" + total;
-}
-return span;
-}
-function formatTransitionWithRedZero(before, after, total) {
-var span = document.createElement("span");
-span.append(before + "➜");
-if (after === 0) {
-span.append(el("span", "zero-red", "0"), "/" + total);
-} else {
-span.append(after + "/" + total);
-}
-return span;
-}
-function getBoxStepItems(boxId) {
-var allForBox = (adminData.boxes || []).filter(function (b) { return b.boxId === boxId; });
-if (!allForBox.length) return { step: 1, maxStep: 1, items: [], drawnMap: {} };
-var maxStep = 1;
-allForBox.forEach(function (b) { if (b.step > maxStep) maxStep = b.step; });
-var prog = state.boxProgress[boxId] || { step: 1, drawn: {} };
-var curStep = prog.step || 1;
-if (curStep > maxStep) curStep = maxStep;
-var items = allForBox.filter(function (b) { return b.step === curStep; });
-return { step: curStep, maxStep: maxStep, items: items, drawnMap: prog.drawn || {} };
-}
-function advanceBoxStep(boxId, boxLoop) {
-var info = getBoxStepItems(boxId);
-if (info.step < info.maxStep) {
-state.boxProgress[boxId] = { step: info.step + 1, drawn: {} };
-} else if (boxLoop === "最終箱のみ" || boxLoop === "最終箱") {
-state.boxProgress[boxId] = { step: info.maxStep, drawn: {} };
-} else if (boxLoop === "全ループ") {
-state.boxProgress[boxId] = { step: 1, drawn: {} };
-}
-saveData(state);
-renderDynamicBanners();
-}
-function resolveBoxCardFromPool(item, cardPool) {
-if (!Array.isArray(cardPool) || !cardPool.length) return null;
-var t = item.type;
-var targetChar = String(item.itemId || "").normalize("NFC").trim();
-var candidates = [];
-if (t === "ランダムSSR") {
-candidates = cardPool.filter(function (c) { return c.rarity === "SSR"; });
-} else if (t === "ランダムSR") {
-candidates = cardPool.filter(function (c) { return c.rarity === "SR"; });
-} else if (t === "ランダムR") {
-candidates = cardPool.filter(function (c) { return c.rarity === "R"; });
-} else if (t === "キャラランダム" && targetChar) {
-candidates = cardPool.filter(function (c) { return String(c.name || "").normalize("NFC").includes(targetChar); });
-} else if (t === "キャラSSR" && targetChar) {
-candidates = cardPool.filter(function (c) { return c.rarity === "SSR" && String(c.name || "").normalize("NFC").includes(targetChar); });
-} else if (t === "キャラSR" && targetChar) {
-candidates = cardPool.filter(function (c) { return c.rarity === "SR" && String(c.name || "").normalize("NFC").includes(targetChar); });
-}
-if (!candidates.length) return null;
-return candidates[Math.floor(Math.random() * candidates.length)];
-}
-function grantSingleItem(item, cardPool) {
-var bucket = state.mode === "real" ? state.real : state.sim;
-if (item.type === "チケット" && item.itemId) {
-state.tickets[item.itemId] = (state.tickets[item.itemId] || 0) + item.amount;
-} else if (item.type === "ゴールド") {
-state.gold += item.amount;
-} else if (item.type === "お金") {
-state.allowance += item.amount;
-} else if (item.type === "カード" && item.itemId) {
-var cName = String(item.itemId).normalize("NFC").trim();
-bucket.cards[cName] = (bucket.cards[cName] || 0) + item.amount;
-} else {
-var randomCard = resolveBoxCardFromPool(item, cardPool);
-if (randomCard) {
-var rName = String(randomCard.name || "").normalize("NFC").trim();
-bucket.cards[rName] = (bucket.cards[rName] || 0) + item.amount;
-return randomCard;
-}
-}
-return null;
-}
-function renderGrimoireResultBox() {
-var resBox = document.getElementById("grimoireResultBox");
-if (!resBox) return;
-if (!lastBoxSummary || !lastBoxSummary.rows.length) {
-resBox.style.display = "none";
-resBox.textContent = "";
-return;
-}
-resBox.style.display = "";
-resBox.textContent = "";
-var head = el("div", "grimoire-box-head");
-var titleText = lastBoxSummary.maxStep > 1
-? "グリモア箱 結果（第" + lastBoxSummary.step + "箱）"
-: "グリモア箱 結果";
-head.appendChild(el("div", "grimoire-box-title", titleText));
-resBox.appendChild(head);
-var listEl = el("div", "grimoire-box-list");
-lastBoxSummary.rows.forEach(function (row) {
-var line = el("div", "grimoire-box-row");
-var labelSpan = el("span", row.isFeatured ? "featured-red" : "", row.label);
-line.append(
-labelSpan,
-formatTransitionWithRedZero(row.before, row.after, row.total)
-);
-listEl.appendChild(line);
-});
-resBox.appendChild(listEl);
-}
-function applyGiftReward(gift) {
-if (gift.money > 0) state.allowance += gift.money;
-if (gift.gold > 0) state.gold += gift.gold;
-if (gift.ticketName && gift.ticketCount > 0) {
-state.tickets[gift.ticketName] = (state.tickets[gift.ticketName] || 0) + gift.ticketCount;
-}
-if (state.claimedGifts.indexOf(gift.id) === -1) {
-state.claimedGifts.push(gift.id);
-}
-saveData(state);
-updateUI();
-renderDynamicBanners();
-}
-function checkAutoGifts() {
-if (!adminData.gifts || !adminData.gifts.length) return;
-var messages = [];
-adminData.gifts.forEach(function (gift) {
-if (gift.type === "全員配布" && state.claimedGifts.indexOf(gift.id) === -1) {
-applyGiftReward(gift);
-messages.push(gift.message || "配布アイテムを受け取りました！");
-}
-});
-if (messages.length > 0) {
-showSimpleMessage(messages.join("\n"));
-}
-}
-function redeemSerialCode(inputCode) {
-document.getElementById("gsCodeModal").classList.remove("active");
-if (!inputCode) return;
-var found = null;
-(adminData.gifts || []).forEach(function (g) {
-if (g.type === "コード" && g.code === inputCode) {
-found = g;
-}
-});
-if (!found) {
-showSimpleMessage("無効なコードです");
-return;
-}
-if (state.claimedGifts.indexOf(found.id) !== -1) {
-showSimpleMessage("すでに受け取り済みです");
-return;
-}
-applyGiftReward(found);
-showSimpleMessage(found.message || "特典を受け取りました！");
-}
-function getActiveGachaList() {
-var rawList = adminData.gachas || [];
-var groupedSteps = {};
-var result = [];
-rawList.forEach(function (g) {
-if (g.stepId) {
-if (!groupedSteps[g.stepId]) groupedSteps[g.stepId] = [];
-groupedSteps[g.stepId].push(g);
-} else {
-result.push(g);
-}
-});
-Object.keys(groupedSteps).forEach(function (sId) {
-var steps = groupedSteps[sId].sort(function (a, b) { return a.stepNum - b.stepNum; });
-var firstNum = steps[0] ? steps[0].stepNum : 1;
-var lastNum = steps[steps.length - 1] ? steps[steps.length - 1].stepNum : 1;
-var curNum = state.stepProgress[sId] || firstNum;
-if (curNum > lastNum) {
-return;
-}
-var chosen = steps.find(function (s) { return s.stepNum === curNum; });
-if (chosen) {
-chosen._totalSteps = steps.length;
-result.push(chosen);
-}
-});
-return result;
-}
-function renderDynamicBanners() {
-var container = document.getElementById("dynamicGachaContainer");
-var defaultBox = document.getElementById("gachaBox1") || document.querySelector("main .box, .wrap .box, .box");
-if (!container) return;
-var list = getActiveGachaList();
-if (list.length === 0) {
-if (defaultBox) defaultBox.style.display = "";
-container.textContent = "";
-return;
-}
-if (defaultBox) defaultBox.style.display = "none";
-container.textContent = "";
-var isReal = state.mode === "real";
-list.forEach(function (g) {
-if (g.targetMode === "リアル" && !isReal) return;
-if (g.targetMode === "シミュ" && isReal) return;
-var pulledTimes = state.gachaCounts[g.id] || 0;
-if (isReal && typeof g.maxLimit === "number" && g.maxLimit > 0 && pulledTimes >= g.maxLimit) {
-return;
-}
-var ownedTickets = g.ticketName ? (state.tickets[g.ticketName] || 0) : 0;
-if (isReal && g.showCond === "チケット所持時のみ" && ownedTickets <= 0) {
-return;
-}
-var box = el("section", "box dynamic-gacha-box");
-var head = el("div", "dynamic-gacha-header");
-var titleText = g.stepId ? (g.title + "（STEP " + g.stepNum + "/" + g._totalSteps + "）") : g.title;
-head.appendChild(el("div", "dynamic-gacha-title", titleText));
-if (g.periodText) {
-var periodBadge = el("div", "", g.periodText);
-periodBadge.style.cssText = "background:#1e293b; border:1px solid #f59e0b; color:#fbbf24; font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px;";
-head.appendChild(periodBadge);
-}
-box.appendChild(head);
-var innerBox = el("div", "");
-innerBox.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:15px; font-weight:700; color:#f1f5f9; line-height:1.7; white-space:pre-wrap; word-break:break-word;";
-innerBox.textContent = g.desc ? g.desc : ("SSR " + g.ssrRate + "% / SR " + g.srRate + "% / R " + g.rRate + "%");
-box.appendChild(innerBox);
-if (g.subDesc) {
-var subTextEl = el("div", "", g.subDesc);
-subTextEl.style.cssText = "text-align:center; font-size:13.5px; font-weight:700; color:#cbd5e1; line-height:1.65; margin-bottom:12px; white-space:pre-wrap; word-break:break-word;";
-box.appendChild(subTextEl);
-}
-var effectiveCost = (pulledTimes === 0 && typeof g.firstCost === "number") ? g.firstCost : g.costGold;
-var isTicketGacha = g.ticketName && g.ticketCost > 0;
-var drawCount = g.pullCount || 10;
-if (isReal) {
-if (isTicketGacha && (effectiveCost <= 0 || ownedTickets >= g.ticketCost)) {
-var ticketInfo = el("div", "");
-ticketInfo.style.cssText = "text-align:center; font-size:14px; font-weight:800; line-height:1.7; margin-bottom:10px; color:#f8fafc;";
-ticketInfo.append(
-el("div", "", g.ticketName + "消費：" + g.ticketCost + "枚"),
-el("div", "", "所持枚数：" + ownedTickets + "枚")
-);
-box.appendChild(ticketInfo);
-if (ownedTickets >= g.ticketCost) {
-var gridT = el("div", "pull-grid");
-var btnT = Object.assign(el("button", "pull-btn pull-10"), { type: "button" });
-btnT.style.gridColumn = "1 / -1";
-btnT.append(el("span", "", "ガチャを引く"));
-btnT.onclick = function () { if (typeof runPull === "function") runPull(drawCount, g); };
-gridT.appendChild(btnT);
-box.appendChild(gridT);
-} else {
-var lackMsg = el("div", "", "チケットが不足しています。");
-lackMsg.style.cssText = "text-align:center; font-size:14px; font-weight:900; color:#f87171; padding:10px 0;";
-box.appendChild(lackMsg);
-}
-} else {
-var priceText = (pulledTimes === 0 && typeof g.firstCost === "number")
-? ("初回限定 " + effectiveCost.toLocaleString() + "G")
-: (effectiveCost.toLocaleString() + "G");
-var priceLabel = el("div", "", priceText);
-priceLabel.style.cssText = "text-align:center; font-size:17px; font-weight:900; color:#fbbf24; margin-bottom:10px;";
-box.appendChild(priceLabel);
-var gridG = el("div", "pull-grid");
-var btnG = Object.assign(el("button", "pull-btn pull-10"), { type: "button" });
-btnG.style.gridColumn = "1 / -1";
-btnG.append(el("span", "", "ガチャを引く"));
-btnG.onclick = function () { if (typeof runPull === "function") runPull(drawCount, g); };
-gridG.appendChild(btnG);
-box.appendChild(gridG);
-}
-} else {
-var gridSim = el("div", "pull-grid");
-var btn1 = Object.assign(el("button", "pull-btn pull-1"), { type: "button" });
-btn1.append(el("span", "", "1連"));
-btn1.onclick = function () { if (typeof runPull === "function") runPull(1, g); };
-var btn10 = Object.assign(el("button", "pull-btn pull-10"), { type: "button" });
-btn10.append(el("span", "", drawCount + "連"));
-btn10.onclick = function () { if (typeof runPull === "function") runPull(drawCount, g); };
-gridSim.append(btn1, btn10);
-box.appendChild(gridSim);
-}
-if (g.boxId) {
-var bInfo = getBoxStepItems(g.boxId);
-if (bInfo.items.length > 0) {
-var gBoxPanel = el("div", "grimoire-box-panel");
-var gBoxHead = el("div", "grimoire-box-head");
-var gBoxTitle = bInfo.maxStep > 1
-? ("グリモア箱（第" + bInfo.step + "箱 / 全" + bInfo.maxStep + "箱）")
-: "グリモア箱";
-gBoxHead.appendChild(el("div", "grimoire-box-title", gBoxTitle));
-gBoxPanel.appendChild(gBoxHead);
-var gBoxList = el("div", "grimoire-box-list");
-var featuredAllGone = false;
-bInfo.items.forEach(function (item) {
-var used = bInfo.drawnMap[item.index] || 0;
-var rem = Math.max(0, item.total - used);
-if (item.isFeatured && rem === 0) {
-featuredAllGone = true;
-}
-var row = el("div", "grimoire-box-row");
-var nameSpan = el("span", item.isFeatured ? "featured-red" : "", item.label);
-row.append(
-nameSpan,
-formatRatioWithRedZero(rem, item.total)
-);
-gBoxList.appendChild(row);
-});
-gBoxPanel.appendChild(gBoxList);
-var canAdvance = (bInfo.step < bInfo.maxStep) || (g.boxLoop === "最終箱のみ" || g.boxLoop === "最終箱" || g.boxLoop === "全ループ");
-if (featuredAllGone && canAdvance) {
-var btnText = (bInfo.step < bInfo.maxStep) ? "目玉獲得済み！次の箱へ進む" : "目玉獲得済み！箱をリセットする";
-var nextBoxBtn = Object.assign(el("button", "grimoire-next-btn", btnText), { type: "button" });
-nextBoxBtn.onclick = function () { advanceBoxStep(g.boxId, g.boxLoop); };
-gBoxPanel.appendChild(nextBoxBtn);
-}
-box.appendChild(gBoxPanel);
-}
-}
-container.appendChild(box);
-});
-}
+      toggleBtn.append(toggleLabel, toggleTrack);
+
+      var bagBtn = Object.assign(el("button", "bag-open-btn", "持ち物"), { id: "openBagBtn", type: "button" });
+
+      var pill1 = el("div", "wallet-pill");
+      pill1.append(Object.assign(el("span"), { id: "uiAllowance", textContent: "0" }), "円");
+
+      var pill2 = el("div", "wallet-pill");
+      var plusBtn = Object.assign(el("button", "wallet-plus-btn", "＋"), { id: "openShopBtn", type: "button" });
+      pill2.append(Object.assign(el("span"), { id: "uiGold", textContent: "0" }), "G ", plusBtn);
+
+      walletDiv.append(toggleBtn, bagBtn, pill1, pill2);
+      if (document.querySelector("header")) {
+        header.appendChild(walletDiv);
+      } else {
+        document.body.insertBefore(walletDiv, document.body.firstChild);
+      }
+
+      var mainEl = document.querySelector("main");
+      var defaultGachaBox = document.getElementById("gachaBox1");
+      var resultInlineBox = document.getElementById("resultInlineBox");
+
+      if (mainEl && defaultGachaBox) {
+        var mainTabBar = Object.assign(el("div", "main-tab-bar"), { id: "mainTabBar" });
+        var tabRareBtn = Object.assign(el("button", "main-tab-btn active", "レア"), { id: "tabRareBtn", type: "button" });
+        var tabTicketBtn = Object.assign(el("button", "main-tab-btn", "チケット"), { id: "tabTicketBtn", type: "button" });
+        mainTabBar.append(tabRareBtn, tabTicketBtn);
+        mainEl.insertBefore(mainTabBar, defaultGachaBox);
+
+        if (resultInlineBox) {
+          mainEl.insertBefore(resultInlineBox, defaultGachaBox);
+        }
+
+        var subTabBar = Object.assign(el("div", "sub-tab-bar"), { id: "subTabBar" });
+        mainEl.insertBefore(subTabBar, defaultGachaBox);
+
+        var dynContainer = Object.assign(el("div"), { id: "dynamicGachaContainer" });
+        mainEl.insertBefore(dynContainer, defaultGachaBox.nextSibling);
+
+        tabRareBtn.onclick = function () {
+          activeMainTab = "レア";
+          renderDynamicBanners();
+        };
+        tabTicketBtn.onclick = function () {
+          activeMainTab = "チケット";
+          renderDynamicBanners();
+        };
+      }
+
+      if (resultInlineBox && !document.getElementById("grimoireResultBox")) {
+        var gResBox = Object.assign(el("div", "grimoire-box-panel"), { id: "grimoireResultBox" });
+        gResBox.style.display = "none";
+        resultInlineBox.appendChild(gResBox);
+      }
+
+      var shopModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsShopModal" });
+      var shopWin = el("div", "gs-shop-window");
+      var shopHead = el("div", "gs-shop-header");
+      shopHead.appendChild(el("span", "", "ゴールド購入"));
+      var shopSub = el("div", "gs-shop-subbar");
+      var subAllow = el("span");
+      subAllow.append("所持金: ", Object.assign(el("strong"), { id: "shopAllowanceText", textContent: "0" }), "円");
+      var subGold = el("span");
+      subGold.append("所持ゴールド: ", Object.assign(el("strong"), { id: "shopGoldText", textContent: "0" }), "G");
+      shopSub.append(subAllow, subGold);
+
+      var packListEl = Object.assign(el("div", "gs-pack-list"), { id: "gsPackList" });
+      var shopFoot = el("div", "gs-shop-footer");
+      var shopCodeBtn = Object.assign(el("button", "gs-shop-code-btn", "シリアルコード入力"), { id: "shopOpenCodeBtn", type: "button" });
+      var closeShopBtn = Object.assign(el("button", "gs-close-btn", "閉じる"), { id: "closeShopBtn", type: "button" });
+      shopFoot.append(shopCodeBtn, closeShopBtn);
+      shopWin.append(shopHead, shopSub, packListEl, shopFoot);
+      shopModal.appendChild(shopWin);
+
+      var bagModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsBagModal" });
+      var bagWin = el("div", "gs-shop-window");
+      var bagHead = el("div", "gs-shop-header");
+      bagHead.appendChild(el("span", "", "持ち物"));
+      var bagListEl = Object.assign(el("div", "gs-pack-list"), { id: "gsBagList" });
+      var bagFoot = el("div", "gs-shop-footer");
+      var closeBagBtn = Object.assign(el("button", "gs-close-btn", "閉じる"), { id: "closeBagBtn", type: "button" });
+      bagFoot.appendChild(closeBagBtn);
+      bagWin.append(bagHead, bagListEl, bagFoot);
+      bagModal.appendChild(bagWin);
+
+      var confirmModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsConfirmModal" });
+      confirmModal.style.zIndex = "110";
+      var confirmBox = el("div", "gs-dialog-box");
+      var confirmHead = el("div", "gs-shop-header");
+      confirmHead.appendChild(el("span", "", "購入確認"));
+      var confirmBody = Object.assign(el("div", "gs-dialog-body"), { id: "gsConfirmText" });
+      var confirmBtns = el("div", "gs-dialog-btns");
+      var btnNo = Object.assign(el("button", "gs-btn-no", "いいえ"), { id: "gsConfirmNo", type: "button" });
+      var btnYes = Object.assign(el("button", "gs-btn-yes", "はい"), { id: "gsConfirmYes", type: "button" });
+      confirmBtns.append(btnNo, btnYes);
+      confirmBox.append(confirmHead, confirmBody, confirmBtns);
+      confirmModal.appendChild(confirmBox);
+
+      var codeModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsCodeModal" });
+      codeModal.style.zIndex = "115";
+      var codeBox = el("div", "gs-dialog-box");
+      var codeHead = el("div", "gs-shop-header");
+      codeHead.appendChild(el("span", "", "シリアルコード入力"));
+      var codeBody = el("div", "gs-dialog-body");
+      codeBody.append(el("div", "", "コードを入力してください"));
+      var codeInput = Object.assign(el("input", "gs-code-input"), { id: "gsCodeInput", type: "text", placeholder: "コードを入力" });
+      codeBody.appendChild(codeInput);
+      var codeBtns = el("div", "gs-dialog-btns");
+      var btnCodeCancel = Object.assign(el("button", "gs-btn-no", "閉じる"), { id: "gsCodeCancel", type: "button" });
+      var btnCodeSubmit = Object.assign(el("button", "gs-btn-yes", "受け取る"), { id: "gsCodeSubmit", type: "button" });
+      codeBtns.append(btnCodeCancel, btnCodeSubmit);
+      codeBox.append(codeHead, codeBody, codeBtns);
+      codeModal.appendChild(codeBox);
+
+      var resultModal = Object.assign(el("div", "gs-modal-overlay"), { id: "gsResultModal" });
+      resultModal.style.zIndex = "120";
+      var resultBox = el("div", "gs-dialog-box");
+      var resultBody = Object.assign(el("div", "gs-dialog-body"), { id: "gsResultText" });
+      var resultBtns = el("div", "gs-dialog-btns single");
+      var btnResClose = Object.assign(el("button", "gs-close-btn", "閉じる"), { id: "gsResultClose", type: "button" });
+      resultBtns.appendChild(btnResClose);
+      resultBox.append(resultBody, resultBtns);
+      resultModal.appendChild(resultBox);
+
+      document.body.append(shopModal, bagModal, confirmModal, codeModal, resultModal);
+
+      GOLD_PACKS.forEach(function (pack) {
+        var btn = Object.assign(el("button", "gs-pack-card"), { type: "button" });
+        var info = el("div", "gs-pack-info");
+        var title = el("div", "gs-pack-title", pack.name + "（" + pack.price.toLocaleString() + "円）");
+        var gold = el("div", "gs-pack-gold", pack.gold.toLocaleString() + "ゴールド獲得 ");
+        if (pack.bonus > 0) {
+          gold.appendChild(el("span", "gs-bonus-badge", "+" + pack.bonus.toLocaleString() + "G おまけ"));
+        }
+        info.append(title, gold);
+        btn.appendChild(info);
+        btn.onclick = function () { openConfirmDialog(pack); };
+        packListEl.appendChild(btn);
+      });
+
+      plusBtn.onclick = function () { updateUI(); shopModal.classList.add("active"); };
+      closeShopBtn.onclick = function () { shopModal.classList.remove("active"); };
+      bagBtn.onclick = function () { renderBagModal(); bagModal.classList.add("active"); };
+      closeBagBtn.onclick = function () { bagModal.classList.remove("active"); };
+      btnNo.onclick = function () { confirmModal.classList.remove("active"); };
+      btnResClose.onclick = function () { resultModal.classList.remove("active"); };
+      shopCodeBtn.onclick = function () {
+        shopModal.classList.remove("active");
+        codeInput.value = "";
+        codeModal.classList.add("active");
+      };
+      btnCodeCancel.onclick = function () { codeModal.classList.remove("active"); };
+      btnCodeSubmit.onclick = function () { redeemSerialCode(codeInput.value.trim()); };
+      toggleBtn.onclick = function () { switchMode(state.mode === "sim" ? "real" : "sim"); };
+    }
+    function renderBagModal() {
+      var listEl = document.getElementById("gsBagList");
+      if (!listEl) return;
+      listEl.textContent = "";
+
+      var ticketKeys = Object.keys(state.tickets || {}).filter(function (name) {
+        return (state.tickets[name] || 0) > 0;
+      });
+
+      if (ticketKeys.length === 0) {
+        listEl.appendChild(el("div", "gs-bag-empty", "現在所持しているチケット・アイテムはありません"));
+        return;
+      }
+
+      ticketKeys.forEach(function (name) {
+        var count = state.tickets[name];
+        var row = el("div", "gs-bag-item");
+        row.append(
+          el("span", "", name),
+          el("span", "gs-bag-count", count.toLocaleString() + "枚")
+        );
+        listEl.appendChild(row);
+      });
+    }
+
+    function showSimpleMessage(msg) {
+      var resBox = document.getElementById("gsResultText");
+      var resModal = document.getElementById("gsResultModal");
+      resBox.textContent = msg;
+      resModal.classList.add("active");
+    }
+
+    function formatRatioWithRedZero(current, total) {
+      var span = document.createElement("span");
+      if (current === 0) {
+        span.append(el("span", "zero-red", "0"), "/" + total);
+      } else {
+        span.textContent = current + "/" + total;
+      }
+      return span;
+    }
+
+    function formatTransitionWithRedZero(before, after, total) {
+      var span = document.createElement("span");
+      if (before !== after) {
+        span.append(before + "➜");
+      }
+      if (after === 0) {
+        span.append(el("span", "zero-red", "0"), "/" + total);
+      } else {
+        span.append(after + "/" + total);
+      }
+      return span;
+    }
+
+    function getBoxStepItems(boxId) {
+      var allForBox = (adminData.boxes || []).filter(function (b) { return b.boxId === boxId; });
+      if (!allForBox.length) return { step: 1, maxStep: 1, items: [], drawnMap: {} };
+
+      var maxStep = 1;
+      allForBox.forEach(function (b) { if (b.step > maxStep) maxStep = b.step; });
+
+      var prog = state.boxProgress[boxId] || { step: 1, drawn: {} };
+      var curStep = prog.step || 1;
+      if (curStep > maxStep) curStep = maxStep;
+
+      var items = allForBox.filter(function (b) { return b.step === curStep; });
+      return { step: curStep, maxStep: maxStep, items: items, drawnMap: prog.drawn || {} };
+    }
+
+    function advanceBoxStep(boxId, boxLoop) {
+      var info = getBoxStepItems(boxId);
+      if (info.step < info.maxStep) {
+        state.boxProgress[boxId] = { step: info.step + 1, drawn: {} };
+      } else if (boxLoop === "最終箱のみ" || boxLoop === "最終箱") {
+        state.boxProgress[boxId] = { step: info.maxStep, drawn: {} };
+      } else if (boxLoop === "全ループ") {
+        state.boxProgress[boxId] = { step: 1, drawn: {} };
+      }
+      saveData(state);
+      renderDynamicBanners();
+    }
+
+    function resolveBoxCardFromPool(item, cardPool) {
+      if (!Array.isArray(cardPool) || !cardPool.length) return null;
+      var t = item.type;
+      var targetChar = String(item.itemId || "").normalize("NFC").trim();
+      var candidates = [];
+
+      if (t === "ランダムSSR") {
+        candidates = cardPool.filter(function (c) { return c.rarity === "SSR"; });
+      } else if (t === "ランダムSR") {
+        candidates = cardPool.filter(function (c) { return c.rarity === "SR"; });
+      } else if (t === "ランダムR") {
+        candidates = cardPool.filter(function (c) { return c.rarity === "R"; });
+      } else if (t === "キャラランダム" && targetChar) {
+        candidates = cardPool.filter(function (c) { return String(c.name || "").normalize("NFC").includes(targetChar); });
+      } else if (t === "キャラSSR" && targetChar) {
+        candidates = cardPool.filter(function (c) { return c.rarity === "SSR" && String(c.name || "").normalize("NFC").includes(targetChar); });
+      } else if (t === "キャラSR" && targetChar) {
+        candidates = cardPool.filter(function (c) { return c.rarity === "SR" && String(c.name || "").normalize("NFC").includes(targetChar); });
+      }
+
+      if (!candidates.length) return null;
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    function grantSingleItem(item, cardPool) {
+      var bucket = state.mode === "real" ? state.real : state.sim;
+      if (item.type === "チケット" && item.itemId) {
+        state.tickets[item.itemId] = (state.tickets[item.itemId] || 0) + item.amount;
+      } else if (item.type === "ゴールド") {
+        state.gold += item.amount;
+      } else if (item.type === "お金") {
+        state.allowance += item.amount;
+      } else if (item.type === "カード" && item.itemId) {
+        var cName = String(item.itemId).normalize("NFC").trim();
+        bucket.cards[cName] = (bucket.cards[cName] || 0) + item.amount;
+      } else {
+        var randomCard = resolveBoxCardFromPool(item, cardPool);
+        if (randomCard) {
+          var rName = String(randomCard.name || "").normalize("NFC").trim();
+          bucket.cards[rName] = (bucket.cards[rName] || 0) + item.amount;
+          return randomCard;
+        }
+      }
+      return null;
+    }
+
+    function renderGrimoireResultBox() {
+      var resBox = document.getElementById("grimoireResultBox");
+      if (!resBox) return;
+      if (!lastBoxSummary || !lastBoxSummary.rows.length) {
+        resBox.style.display = "none";
+        resBox.textContent = "";
+        return;
+      }
+      resBox.style.display = "";
+      resBox.textContent = "";
+
+      var head = el("div", "grimoire-box-head");
+      var titleText = lastBoxSummary.maxStep > 1
+        ? "グリモア箱 結果（第" + lastBoxSummary.step + "箱）"
+        : "グリモア箱 結果";
+      head.appendChild(el("div", "grimoire-box-title", titleText));
+      resBox.appendChild(head);
+
+      var listEl = el("div", "grimoire-box-list");
+      lastBoxSummary.rows.forEach(function (row) {
+        var line = el("div", "grimoire-box-row");
+        var labelSpan = el("span", row.isFeatured ? "featured-red" : "", row.label);
+        line.append(
+          labelSpan,
+          formatTransitionWithRedZero(row.before, row.after, row.total)
+        );
+        listEl.appendChild(line);
+      });
+      resBox.appendChild(listEl);
+    }
+
+    function applyGiftReward(gift) {
+      if (gift.money > 0) state.allowance += gift.money;
+      if (gift.gold > 0) state.gold += gift.gold;
+      if (gift.ticketName && gift.ticketCount > 0) {
+        state.tickets[gift.ticketName] = (state.tickets[gift.ticketName] || 0) + gift.ticketCount;
+      }
+      if (state.claimedGifts.indexOf(gift.id) === -1) {
+        state.claimedGifts.push(gift.id);
+      }
+      saveData(state);
+      updateUI();
+      renderDynamicBanners();
+    }
+
+    function checkAutoGifts() {
+      if (!adminData.gifts || !adminData.gifts.length) return;
+      var messages = [];
+      adminData.gifts.forEach(function (gift) {
+        if (gift.type === "全員配布" && state.claimedGifts.indexOf(gift.id) === -1) {
+          applyGiftReward(gift);
+          messages.push(gift.message || "配布アイテムを受け取りました！");
+        }
+      });
+      if (messages.length > 0) {
+        showSimpleMessage(messages.join("\n"));
+      }
+    }
+
+    function redeemSerialCode(inputCode) {
+      document.getElementById("gsCodeModal").classList.remove("active");
+      if (!inputCode) return;
+      var found = null;
+      (adminData.gifts || []).forEach(function (g) {
+        if (g.type === "コード" && g.code === inputCode) {
+          found = g;
+        }
+      });
+      if (!found) {
+        showSimpleMessage("無効なコードです");
+        return;
+      }
+      if (state.claimedGifts.indexOf(found.id) !== -1) {
+        showSimpleMessage("すでに受け取り済みです");
+        return;
+      }
+      applyGiftReward(found);
+      showSimpleMessage(found.message || "特典を受け取りました！");
+    }
+    function getActiveGachaList() {
+      var rawList = adminData.gachas || [];
+      var groupedSteps = {};
+      var result = [];
+
+      rawList.forEach(function (g) {
+        if (g.stepId) {
+          if (!groupedSteps[g.stepId]) groupedSteps[g.stepId] = [];
+          groupedSteps[g.stepId].push(g);
+        } else {
+          result.push(g);
+        }
+      });
+
+      Object.keys(groupedSteps).forEach(function (sId) {
+        var steps = groupedSteps[sId].sort(function (a, b) { return a.stepNum - b.stepNum; });
+        var firstNum = steps[0] ? steps[0].stepNum : 1;
+        var lastNum = steps[steps.length - 1] ? steps[steps.length - 1].stepNum : 1;
+        var curNum = state.stepProgress[sId] || firstNum;
+        if (curNum > lastNum) {
+          return;
+        }
+        var chosen = steps.find(function (s) { return s.stepNum === curNum; });
+        if (chosen) {
+          chosen._totalSteps = steps.length;
+          result.push(chosen);
+        }
+      });
+
+      return result;
+    }
+
+    function renderDynamicBanners() {
+      var container = document.getElementById("dynamicGachaContainer");
+      var defaultBox = document.getElementById("gachaBox1");
+      var mainTabBar = document.getElementById("mainTabBar");
+      var subTabBar = document.getElementById("subTabBar");
+      var tabRareBtn = document.getElementById("tabRareBtn");
+      var tabTicketBtn = document.getElementById("tabTicketBtn");
+      if (!container) return;
+
+      var allActive = getActiveGachaList();
+      if (allActive.length === 0) {
+        if (mainTabBar) mainTabBar.style.display = "none";
+        if (subTabBar) subTabBar.style.display = "none";
+        container.textContent = "";
+        return;
+      }
+
+      if (defaultBox) defaultBox.style.display = "none";
+      container.textContent = "";
+      var isReal = state.mode === "real";
+
+      var modeFiltered = allActive.filter(function (g) {
+        if (g.targetMode === "リアル" && !isReal) return false;
+        if (g.targetMode === "シミュ" && isReal) return false;
+        var pulledTimes = state.gachaCounts[g.id] || 0;
+        if (isReal && typeof g.maxLimit === "number" && g.maxLimit > 0 && pulledTimes >= g.maxLimit) {
+          return false;
+        }
+        var ownedTickets = g.ticketName ? (state.tickets[g.ticketName] || 0) : 0;
+        if (isReal && g.showCond === "チケット所持時のみ" && ownedTickets <= 0) {
+          return false;
+        }
+        return true;
+      });
+
+      if (!isReal) {
+        activeMainTab = "レア";
+        if (mainTabBar) mainTabBar.style.display = "none";
+      } else {
+        if (mainTabBar) mainTabBar.style.display = "grid";
+        if (tabRareBtn) tabRareBtn.classList.toggle("active", activeMainTab === "レア");
+        if (tabTicketBtn) tabTicketBtn.classList.toggle("active", activeMainTab === "チケット");
+      }
+
+      var tabFiltered = modeFiltered.filter(function (g) {
+        var cat = g.tabCategory || ((g.ticketName && g.ticketCost > 0) ? "チケット" : "レア");
+        if (!isReal) return cat !== "チケット";
+        return cat === activeMainTab;
+      });
+
+      var finalList = tabFiltered;
+
+      if (activeMainTab === "レア") {
+        var subTabNames = [];
+        tabFiltered.forEach(function (g) {
+          var sName = g.subTab || "通常";
+          if (subTabNames.indexOf(sName) === -1) {
+            subTabNames.push(sName);
+          }
+        });
+
+        if (subTabBar) {
+          if (subTabNames.length === 0) {
+            subTabBar.style.display = "none";
+            subTabBar.textContent = "";
+          } else {
+            if (subTabNames.indexOf(activeSubTab) === -1) {
+              activeSubTab = subTabNames[0];
+            }
+            subTabBar.style.display = "grid";
+            subTabBar.style.gridTemplateColumns = "repeat(" + subTabNames.length + ", 1fr)";
+            subTabBar.textContent = "";
+
+            var isLocked = subTabNames.length === 1;
+            subTabNames.forEach(function (name) {
+              var sBtn = Object.assign(
+                el("button", "sub-tab-btn" + (name === activeSubTab ? " active" : "") + (isLocked ? " locked" : ""), name),
+                { type: "button" }
+              );
+              if (!isLocked) {
+                sBtn.onclick = function () {
+                  activeSubTab = name;
+                  renderDynamicBanners();
+                };
+              }
+              subTabBar.appendChild(sBtn);
+            });
+          }
+        }
+
+        if (subTabNames.length > 0) {
+          finalList = tabFiltered.filter(function (g) {
+            return (g.subTab || "通常") === activeSubTab;
+          });
+        }
+      } else {
+        if (subTabBar) {
+          subTabBar.style.display = "none";
+          subTabBar.textContent = "";
+        }
+      }
+      if (finalList.length === 0) {
+        var emptyBox = el("section", "box dynamic-gacha-box");
+        emptyBox.style.cssText = "text-align:center; color:#94a3b8; font-size:14px; font-weight:800; padding:24px 12px;";
+        emptyBox.textContent = "現在開催中のガチャはありません";
+        container.appendChild(emptyBox);
+        return;
+      }
+
+      finalList.forEach(function (g) {
+        var pulledTimes = state.gachaCounts[g.id] || 0;
+        var ownedTickets = g.ticketName ? (state.tickets[g.ticketName] || 0) : 0;
+
+        var box = el("section", "box dynamic-gacha-box");
+
+        var head = el("div", "dynamic-gacha-header");
+        var titleText = g.stepId ? (g.title + "（STEP " + g.stepNum + "/" + g._totalSteps + "）") : g.title;
+        head.appendChild(el("div", "dynamic-gacha-title", titleText));
+        if (g.periodText) {
+          var periodBadge = el("div", "", g.periodText);
+          periodBadge.style.cssText = "background:#1e293b; border:1px solid #f59e0b; color:#fbbf24; font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px;";
+          head.appendChild(periodBadge);
+        }
+        box.appendChild(head);
+
+        var innerBox = el("div", "");
+        innerBox.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:15px; font-weight:700; color:#f1f5f9; line-height:1.7; white-space:pre-wrap; word-break:break-word;";
+        innerBox.textContent = g.desc ? g.desc : ("SSR " + g.ssrRate + "% / SR " + g.srRate + "% / R " + g.rRate + "%");
+        box.appendChild(innerBox);
+
+        if (g.subDesc) {
+          var subTextEl = el("div", "", g.subDesc);
+          subTextEl.style.cssText = "text-align:center; font-size:13.5px; font-weight:700; color:#cbd5e1; line-height:1.65; margin-bottom:12px; white-space:pre-wrap; word-break:break-word;";
+          box.appendChild(subTextEl);
+        }
+
+        var effectiveCost = (pulledTimes === 0 && typeof g.firstCost === "number") ? g.firstCost : g.costGold;
+        var isTicketGacha = g.ticketName && g.ticketCost > 0;
+        var drawCount = g.pullCount || 10;
+
+        if (isReal) {
+          if (isTicketGacha && (effectiveCost <= 0 || ownedTickets >= g.ticketCost)) {
+            var ticketInfo = el("div", "");
+            ticketInfo.style.cssText = "text-align:center; font-size:14px; font-weight:800; line-height:1.7; margin-bottom:10px; color:#f8fafc;";
+            ticketInfo.append(
+              el("div", "", g.ticketName + "消費：" + g.ticketCost + "枚"),
+              el("div", "", "所持枚数：" + ownedTickets + "枚")
+            );
+            box.appendChild(ticketInfo);
+
+            if (ownedTickets >= g.ticketCost) {
+              var maxByTicket = Math.floor(ownedTickets / g.ticketCost);
+              var maxByLimit = (typeof g.maxLimit === "number" && g.maxLimit > 0) ? Math.max(0, g.maxLimit - pulledTimes) : maxByTicket;
+              var maxMultiTimes = Math.min(maxByTicket, maxByLimit);
+
+              var gridT = el("div", "pull-grid");
+              var btnSingle = Object.assign(el("button", "pull-btn pull-10"), { type: "button" });
+              btnSingle.append(el("span", "", "ガチャを引く"));
+              btnSingle.onclick = function () {
+                if (typeof runPull === "function") runPull(drawCount, g, 1);
+              };
+
+              if (g.multiPull && maxMultiTimes >= 2) {
+                var btnMulti = Object.assign(el("button", "pull-btn pull-1"), { type: "button" });
+                btnMulti.append(
+                  el("span", "", "まとめて"),
+                  el("span", "multi-pull-sub", maxMultiTimes + "回引く")
+                );
+                btnMulti.onclick = function () {
+                  if (typeof runPull === "function") runPull(drawCount * maxMultiTimes, g, maxMultiTimes);
+                };
+                gridT.append(btnSingle, btnMulti);
+              } else {
+                btnSingle.style.gridColumn = "1 / -1";
+                gridT.appendChild(btnSingle);
+              }
+              box.appendChild(gridT);
+            } else {
+              var lackMsg = el("div", "", "チケットが不足しています。");
+              lackMsg.style.cssText = "text-align:center; font-size:14px; font-weight:900; color:#f87171; padding:10px 0;";
+              box.appendChild(lackMsg);
+            }
+          } else {
+            var priceText = (pulledTimes === 0 && typeof g.firstCost === "number")
+              ? ("初回限定 " + effectiveCost.toLocaleString() + "G")
+              : (effectiveCost.toLocaleString() + "G");
+            var priceLabel = el("div", "", priceText);
+            priceLabel.style.cssText = "text-align:center; font-size:17px; font-weight:900; color:#fbbf24; margin-bottom:10px;";
+            box.appendChild(priceLabel);
+
+            var gridG = el("div", "pull-grid");
+            var btnG = Object.assign(el("button", "pull-btn pull-10"), { type: "button" });
+            btnG.style.gridColumn = "1 / -1";
+            btnG.append(el("span", "", "ガチャを引く"));
+            btnG.onclick = function () { if (typeof runPull === "function") runPull(drawCount, g, 1); };
+            gridG.appendChild(btnG);
+            box.appendChild(gridG);
+          }
+        } else {
+          var gridSim = el("div", "pull-grid");
+          var btn1 = Object.assign(el("button", "pull-btn pull-1"), { type: "button" });
+          btn1.append(el("span", "", "1連"));
+          btn1.onclick = function () { if (typeof runPull === "function") runPull(1, g, 1); };
+
+          var btn10 = Object.assign(el("button", "pull-btn pull-10"), { type: "button" });
+          btn10.append(el("span", "", drawCount + "連"));
+          btn10.onclick = function () { if (typeof runPull === "function") runPull(drawCount, g, 1); };
+          gridSim.append(btn1, btn10);
+          box.appendChild(gridSim);
+        }
+
+        if (g.boxId) {
+          var bInfo = getBoxStepItems(g.boxId);
+          if (bInfo.items.length > 0) {
+            var gBoxPanel = el("div", "grimoire-box-panel");
+            var gBoxHead = el("div", "grimoire-box-head");
+            var gBoxTitle = bInfo.maxStep > 1
+              ? ("グリモア箱（第" + bInfo.step + "箱 / 全" + bInfo.maxStep + "箱）")
+              : "グリモア箱";
+            gBoxHead.appendChild(el("div", "grimoire-box-title", gBoxTitle));
+            gBoxPanel.appendChild(gBoxHead);
+
+            var gBoxList = el("div", "grimoire-box-list");
+            var featuredAllGone = false;
+
+            bInfo.items.forEach(function (item) {
+              var used = bInfo.drawnMap[item.index] || 0;
+              var rem = Math.max(0, item.total - used);
+              if (item.isFeatured && rem === 0) {
+                featuredAllGone = true;
+              }
+              var row = el("div", "grimoire-box-row");
+              var nameSpan = el("span", item.isFeatured ? "featured-red" : "", item.label);
+              row.append(
+                nameSpan,
+                formatRatioWithRedZero(rem, item.total)
+              );
+              gBoxList.appendChild(row);
+            });
+            gBoxPanel.appendChild(gBoxList);
+
+            var canAdvance = (bInfo.step < bInfo.maxStep) || (g.boxLoop === "最終箱のみ" || g.boxLoop === "最終箱" || g.boxLoop === "全ループ");
+            if (featuredAllGone && canAdvance) {
+              var btnText = (bInfo.step < bInfo.maxStep) ? "目玉獲得済み！次の箱へ進む" : "目玉獲得済み！箱をリセットする";
+              var nextBoxBtn = Object.assign(el("button", "grimoire-next-btn", btnText), { type: "button" });
+              nextBoxBtn.onclick = function () { advanceBoxStep(g.boxId, g.boxLoop); };
+              gBoxPanel.appendChild(nextBoxBtn);
+            }
+
+            box.appendChild(gBoxPanel);
+          }
+        }
+
+        container.appendChild(box);
+      });
+    }
     function loadAdminConfig() {
       if (typeof ADMIN_GAS_URL === "undefined" || !ADMIN_GAS_URL) return;
       fetch(ADMIN_GAS_URL + "?t=" + Date.now(), { cache: "no-store" })
@@ -1815,6 +2101,8 @@ container.appendChild(box);
           if (!adminData.gachas.length) {
             adminData.gachas = [{
               id: "fallback_normal",
+              tabCategory: "レア",
+              subTab: "通常",
               targetMode: "両方",
               showCond: "常時",
               title: "ノーマルガチャ",
@@ -1879,214 +2167,232 @@ container.appendChild(box);
         showSimpleMessage("購入しました！");
       };
     }
-function switchMode(newMode) {
-state.mode = newMode;
-saveData(state);
-updateUI();
-renderDynamicBanners();
-if (window.reloadModeLogs) {
-window.reloadModeLogs();
-}
-}
-function updateUI() {
-var elAllow = document.getElementById("uiAllowance");
-var elGold = document.getElementById("uiGold");
-var shopAllow = document.getElementById("shopAllowanceText");
-var shopGold = document.getElementById("shopGoldText");
-if (elAllow) elAllow.textContent = state.allowance.toLocaleString();
-if (elGold) elGold.textContent = state.gold.toLocaleString();
-if (shopAllow) shopAllow.textContent = state.allowance.toLocaleString();
-if (shopGold) shopGold.textContent = state.gold.toLocaleString();
-var isReal = state.mode === "real";
-var toggleBtn = document.getElementById("modeToggleBtn");
-var toggleLabel = document.getElementById("modeToggleLabel");
-if (toggleBtn && toggleLabel) {
-toggleBtn.classList.toggle("is-real", isReal);
-toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
-}
-var pull1Btn = document.getElementById("pull1Btn");
-var pull10Btn = document.getElementById("pull10Btn");
-if (pull1Btn && pull10Btn) {
-if (isReal) {
-pull1Btn.style.display = "none";
-pull10Btn.style.gridColumn = "1 / -1";
-pull10Btn.textContent = "";
-pull10Btn.append(el("span", "", "ガチャを引く"), el("span", "pull-caption", "3000G"));
-} else {
-pull1Btn.style.display = "flex";
-pull10Btn.style.gridColumn = "";
-pull1Btn.textContent = "";
-pull1Btn.append(el("span", "", "1連"));
-pull10Btn.textContent = "";
-pull10Btn.append(el("span", "", "10連"));
-}
-}
-}
-window.GachaSystem = {
-getState: function () { return state; },
-save: function () { saveData(state); },
-updateUI: updateUI,
-clearLastBoxResult: function () {
-lastBoxSummary = null;
-renderGrimoireResultBox();
-},
-drawBonusBox: function (boxId, drawCount, cardPool, boxLoop) {
-var bInfo = getBoxStepItems(boxId);
-if (!bInfo.items.length) return;
-var beforeMap = {};
-bInfo.items.forEach(function (it) {
-var used = bInfo.drawnMap[it.index] || 0;
-beforeMap[it.index] = Math.max(0, it.total - used);
-});
-for (var n = 0; n < drawCount; n++) {
-var bag = [];
-bInfo.items.forEach(function (it) {
-var used = bInfo.drawnMap[it.index] || 0;
-var rem = Math.max(0, it.total - used);
-for (var c = 0; c < rem; c++) bag.push(it);
-});
-if (bag.length === 0) break;
-var picked = bag[Math.floor(Math.random() * bag.length)];
-bInfo.drawnMap[picked.index] = (bInfo.drawnMap[picked.index] || 0) + 1;
-grantSingleItem(picked, cardPool);
-}
-var rows = [];
-var allEmpty = true;
-bInfo.items.forEach(function (it) {
-var usedAfter = bInfo.drawnMap[it.index] || 0;
-var afterRem = Math.max(0, it.total - usedAfter);
-if (afterRem > 0) allEmpty = false;
-rows.push({
-label: it.label,
-isFeatured: it.isFeatured,
-before: beforeMap[it.index],
-after: afterRem,
-total: it.total
-});
-});
-lastBoxSummary = {
-step: bInfo.step,
-maxStep: bInfo.maxStep,
-rows: rows
-};
-if (allEmpty) {
-if (bInfo.step < bInfo.maxStep) {
-state.boxProgress[boxId] = { step: bInfo.step + 1, drawn: {} };
-} else if (boxLoop === "最終箱のみ" || boxLoop === "最終箱") {
-state.boxProgress[boxId] = { step: info.maxStep, drawn: {} };
-} else if (boxLoop === "全ループ") {
-state.boxProgress[boxId] = { step: 1, drawn: {} };
-} else {
-state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
-}
-} else {
-state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
-}
-saveData(state);
-updateUI();
-renderDynamicBanners();
-renderGrimoireResultBox();
-},
-drawDirectBoxCards: function (bannerConfig, drawCount, fallbackPool) {
-var bInfo = getBoxStepItems(bannerConfig.boxId);
-var drawnCards = [];
-for (var n = 0; n < drawCount; n++) {
-var bag = [];
-bInfo.items.forEach(function (it) {
-var used = bInfo.drawnMap[it.index] || 0;
-var rem = Math.max(0, it.total - used);
-for (var c = 0; c < rem; c++) bag.push(it);
-});
-if (bag.length === 0) break;
-var picked = bag[Math.floor(Math.random() * bag.length)];
-bInfo.drawnMap[picked.index] = (bInfo.drawnMap[picked.index] || 0) + 1;
-var resolvedCard = resolveBoxCardFromPool(picked, fallbackPool);
-if (resolvedCard) {
-drawnCards.push(resolvedCard);
-} else {
-var rarityGuess = (picked.type === "SSR" || picked.type === "SR" || picked.type === "R") ? picked.type : (picked.isFeatured ? "SSR" : "SR");
-var cardName = picked.itemId || picked.label;
-drawnCards.push({ rarity: rarityGuess, name: cardName });
-}
-}
-var allEmpty = true;
-bInfo.items.forEach(function (it) {
-var usedAfter = bInfo.drawnMap[it.index] || 0;
-if (Math.max(0, it.total - usedAfter) > 0) allEmpty = false;
-});
-var loopMode = bannerConfig.boxLoop || "";
-if (allEmpty) {
-if (bInfo.step < bInfo.maxStep) {
-state.boxProgress[bannerConfig.boxId] = { step: bInfo.step + 1, drawn: {} };
-} else if (loopMode === "最終箱のみ" || loopMode === "最終箱") {
-state.boxProgress[bannerConfig.boxId] = { step: bInfo.maxStep, drawn: {} };
-} else if (loopMode === "全ループ") {
-state.boxProgress[bannerConfig.boxId] = { step: 1, drawn: {} };
-} else {
-state.boxProgress[bannerConfig.boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
-}
-} else {
-state.boxProgress[bannerConfig.boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
-}
-saveData(state);
-renderDynamicBanners();
-return drawnCards.length ? drawnCards : [fallbackPool];
-},
-tryConsumeForPull: function (count, bannerConfig) {
-if (state.mode !== "real") return true;
-var pulledTimes = bannerConfig ? (state.gachaCounts[bannerConfig.id] || 0) : 0;
-if (bannerConfig && typeof bannerConfig.maxLimit === "number" && bannerConfig.maxLimit > 0 && pulledTimes >= bannerConfig.maxLimit) {
-showSimpleMessage("上限回数に達しています");
-return false;
-}
-var consumed = false;
-if (bannerConfig && bannerConfig.ticketName && bannerConfig.ticketCost > 0) {
-var owned = state.tickets[bannerConfig.ticketName] || 0;
-if (owned >= bannerConfig.ticketCost) {
-state.tickets[bannerConfig.ticketName] = owned - bannerConfig.ticketCost;
-consumed = true;
-}
-}
-if (!consumed) {
-var baseCost = (bannerConfig && typeof bannerConfig.costGold === "number") ? bannerConfig.costGold : DEFAULT_REAL_COST;
-var cost = (bannerConfig && pulledTimes === 0 && typeof bannerConfig.firstCost === "number") ? bannerConfig.firstCost : baseCost;
-if (cost <= 0) {
-showSimpleMessage((bannerConfig && bannerConfig.ticketName ? bannerConfig.ticketName : "チケット") + "が足りません");
-return false;
-}
-if (state.gold < cost) {
-showSimpleMessage("ゴールドが足りません");
-return false;
-}
-state.gold -= cost;
-}
-if (bannerConfig) {
-state.gachaCounts[bannerConfig.id] = pulledTimes + 1;
-if (bannerConfig.stepId) {
-state.stepProgress[bannerConfig.stepId] = (bannerConfig.stepNum || 1) + 1;
-}
-}
-saveData(state);
-updateUI();
-renderDynamicBanners();
-return true;
-},
-recordPullResults: function (pulledCards) {
-var targetBucket = state.mode === "real" ? state.real : state.sim;
-targetBucket.totalPulls += pulledCards.length;
-pulledCards.forEach(function (card) {
-var r = card.rarity;
-if (targetBucket.rarityCount[r] !== undefined) {
-targetBucket.rarityCount[r] += 1;
-}
-var cName = String(card.name || "").normalize("NFC").trim();
-if (cName) {
-targetBucket.cards[cName] = (targetBucket.cards[cName] || 0) + 1;
-}
-});
-saveData(state);
-}
-};
+
+    function switchMode(newMode) {
+      state.mode = newMode;
+      saveData(state);
+      updateUI();
+      renderDynamicBanners();
+      if (window.reloadModeLogs) {
+        window.reloadModeLogs();
+      }
+    }
+
+    function updateUI() {
+      var elAllow = document.getElementById("uiAllowance");
+      var elGold = document.getElementById("uiGold");
+      var shopAllow = document.getElementById("shopAllowanceText");
+      var shopGold = document.getElementById("shopGoldText");
+
+      if (elAllow) elAllow.textContent = state.allowance.toLocaleString();
+      if (elGold) elGold.textContent = state.gold.toLocaleString();
+      if (shopAllow) shopAllow.textContent = state.allowance.toLocaleString();
+      if (shopGold) shopGold.textContent = state.gold.toLocaleString();
+
+      var isReal = state.mode === "real";
+      var toggleBtn = document.getElementById("modeToggleBtn");
+      var toggleLabel = document.getElementById("modeToggleLabel");
+      if (toggleBtn && toggleLabel) {
+        toggleBtn.classList.toggle("is-real", isReal);
+        toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
+      }
+    }
+    window.GachaSystem = {
+      getState: function () { return state; },
+      save: function () { saveData(state); },
+      updateUI: updateUI,
+      createItemIconNode: createItemIconNode,
+      clearLastBoxResult: function () {
+        lastBoxSummary = null;
+        renderGrimoireResultBox();
+      },
+      drawBonusBox: function (boxId, drawCount, cardPool, boxLoop) {
+        var bInfo = getBoxStepItems(boxId);
+        if (!bInfo.items.length) return;
+
+        var beforeMap = {};
+        bInfo.items.forEach(function (it) {
+          var used = bInfo.drawnMap[it.index] || 0;
+          beforeMap[it.index] = Math.max(0, it.total - used);
+        });
+
+        for (var n = 0; n < drawCount; n++) {
+          var bag = [];
+          bInfo.items.forEach(function (it) {
+            var used = bInfo.drawnMap[it.index] || 0;
+            var rem = Math.max(0, it.total - used);
+            for (var c = 0; c < rem; c++) bag.push(it);
+          });
+          if (bag.length === 0) break;
+          var picked = bag[Math.floor(Math.random() * bag.length)];
+          bInfo.drawnMap[picked.index] = (bInfo.drawnMap[picked.index] || 0) + 1;
+          grantSingleItem(picked, cardPool);
+        }
+
+        var rows = [];
+        var allEmpty = true;
+        bInfo.items.forEach(function (it) {
+          var usedAfter = bInfo.drawnMap[it.index] || 0;
+          var afterRem = Math.max(0, it.total - usedAfter);
+          if (afterRem > 0) allEmpty = false;
+          rows.push({
+            label: it.label,
+            isFeatured: it.isFeatured,
+            before: beforeMap[it.index],
+            after: afterRem,
+            total: it.total
+          });
+        });
+
+        lastBoxSummary = {
+          step: bInfo.step,
+          maxStep: bInfo.maxStep,
+          rows: rows
+        };
+
+        if (allEmpty) {
+          if (bInfo.step < bInfo.maxStep) {
+            state.boxProgress[boxId] = { step: bInfo.step + 1, drawn: {} };
+          } else if (boxLoop === "最終箱のみ" || boxLoop === "最終箱") {
+            state.boxProgress[boxId] = { step: bInfo.maxStep, drawn: {} };
+          } else if (boxLoop === "全ループ") {
+            state.boxProgress[boxId] = { step: 1, drawn: {} };
+          } else {
+            state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
+          }
+        } else {
+          state.boxProgress[boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
+        }
+
+        saveData(state);
+        updateUI();
+        renderDynamicBanners();
+        renderGrimoireResultBox();
+      },
+      drawDirectBoxCards: function (bannerConfig, drawCount, fallbackPool) {
+        var bInfo = getBoxStepItems(bannerConfig.boxId);
+        var drawnCards = [];
+        for (var n = 0; n < drawCount; n++) {
+          var bag = [];
+          bInfo.items.forEach(function (it) {
+            var used = bInfo.drawnMap[it.index] || 0;
+            var rem = Math.max(0, it.total - used);
+            for (var c = 0; c < rem; c++) bag.push(it);
+          });
+          if (bag.length === 0) break;
+          var picked = bag[Math.floor(Math.random() * bag.length)];
+          bInfo.drawnMap[picked.index] = (bInfo.drawnMap[picked.index] || 0) + 1;
+
+          if (picked.type === "チケット" || picked.type === "ゴールド" || picked.type === "お金") {
+            grantSingleItem(picked, fallbackPool);
+            var itemRarity = (picked.type === "チケット" && String(picked.itemId || "").indexOf("SSR") !== -1) ? "SSR" : "SR";
+            drawnCards.push({
+              rarity: itemRarity,
+              name: picked.itemId || picked.label,
+              isItem: true,
+              itemType: picked.type,
+              amount: picked.amount || 1
+            });
+          } else {
+            var resolvedCard = resolveBoxCardFromPool(picked, fallbackPool);
+            if (resolvedCard) {
+              drawnCards.push(resolvedCard);
+            } else {
+              var rarityGuess = (picked.type === "SSR" || picked.type === "SR" || picked.type === "R") ? picked.type : (picked.isFeatured ? "SSR" : "SR");
+              var cardName = picked.itemId || picked.label;
+              drawnCards.push({ rarity: rarityGuess, name: cardName });
+            }
+          }
+        }
+
+        var allEmpty = true;
+        bInfo.items.forEach(function (it) {
+          var usedAfter = bInfo.drawnMap[it.index] || 0;
+          if (Math.max(0, it.total - usedAfter) > 0) allEmpty = false;
+        });
+
+        var loopMode = bannerConfig.boxLoop || "";
+        if (allEmpty) {
+          if (bInfo.step < bInfo.maxStep) {
+            state.boxProgress[bannerConfig.boxId] = { step: bInfo.step + 1, drawn: {} };
+          } else if (loopMode === "最終箱のみ" || loopMode === "最終箱") {
+            state.boxProgress[bannerConfig.boxId] = { step: bInfo.maxStep, drawn: {} };
+          } else if (loopMode === "全ループ") {
+            state.boxProgress[bannerConfig.boxId] = { step: 1, drawn: {} };
+          } else {
+            state.boxProgress[bannerConfig.boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
+          }
+        } else {
+          state.boxProgress[bannerConfig.boxId] = { step: bInfo.step, drawn: bInfo.drawnMap };
+        }
+        saveData(state);
+        renderDynamicBanners();
+        return drawnCards.length ? drawnCards : [fallbackPool];
+      },
+      tryConsumeForPull: function (count, bannerConfig, repeatTimes) {
+        if (state.mode !== "real") return true;
+        var times = (typeof repeatTimes === "number" && repeatTimes > 0) ? repeatTimes : 1;
+
+        var pulledTimes = bannerConfig ? (state.gachaCounts[bannerConfig.id] || 0) : 0;
+        if (bannerConfig && typeof bannerConfig.maxLimit === "number" && bannerConfig.maxLimit > 0 && (pulledTimes + times) > bannerConfig.maxLimit) {
+          showSimpleMessage("上限回数に達しています");
+          return false;
+        }
+
+        var consumed = false;
+        if (bannerConfig && bannerConfig.ticketName && bannerConfig.ticketCost > 0) {
+          var needTickets = bannerConfig.ticketCost * times;
+          var owned = state.tickets[bannerConfig.ticketName] || 0;
+          if (owned >= needTickets) {
+            state.tickets[bannerConfig.ticketName] = owned - needTickets;
+            consumed = true;
+          }
+        }
+
+        if (!consumed) {
+          var baseCost = (bannerConfig && typeof bannerConfig.costGold === "number") ? bannerConfig.costGold : DEFAULT_REAL_COST;
+          var cost = (bannerConfig && pulledTimes === 0 && typeof bannerConfig.firstCost === "number") ? bannerConfig.firstCost : baseCost;
+          if (cost <= 0) {
+            showSimpleMessage((bannerConfig && bannerConfig.ticketName ? bannerConfig.ticketName : "チケット") + "が足りません");
+            return false;
+          }
+          if (state.gold < cost) {
+            showSimpleMessage("ゴールドが足りません");
+            return false;
+          }
+          state.gold -= cost;
+        }
+
+        if (bannerConfig) {
+          state.gachaCounts[bannerConfig.id] = pulledTimes + times;
+          if (bannerConfig.stepId) {
+            state.stepProgress[bannerConfig.stepId] = (bannerConfig.stepNum || 1) + 1;
+          }
+        }
+
+        saveData(state);
+        updateUI();
+        renderDynamicBanners();
+        return true;
+      },
+      recordPullResults: function (pulledCards) {
+        var targetBucket = state.mode === "real" ? state.real : state.sim;
+        pulledCards.forEach(function (card) {
+          if (card.isItem) return;
+          targetBucket.totalPulls += 1;
+          var r = card.rarity;
+          if (targetBucket.rarityCount[r] !== undefined) {
+            targetBucket.rarityCount[r] += 1;
+          }
+          var cName = String(card.name || "").normalize("NFC").trim();
+          if (cName) {
+            targetBucket.cards[cName] = (targetBucket.cards[cName] || 0) + 1;
+          }
+        });
+        saveData(state);
+      }
+    };
+
     injectShopUI();
     updateUI();
     if (adminData.gachas.length > 0) {
@@ -2094,6 +2400,6 @@ saveData(state);
     }
     loadAdminConfig();
   })();
- </script>
+  </script>
 </body>
 </html>
