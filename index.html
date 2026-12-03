@@ -1993,7 +1993,7 @@ var box = el("section", "box dynamic-gacha-box");
           leftGroup.appendChild(headingBadge);
         }
 
-        var titleText = g.stepId ? (g.title + "（STEP " + g.stepNum + "/" + g._totalSteps + "）") : g.title;
+        var titleText = g.title;
         leftGroup.appendChild(el("div", "dynamic-gacha-title", titleText));
         head.appendChild(leftGroup);
 
