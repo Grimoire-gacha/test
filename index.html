@@ -2003,17 +2003,31 @@ var box = el("section", "box dynamic-gacha-box");
           head.appendChild(periodLabel);
         }
         box.appendChild(head);
-        var innerBox = el("div", "");
-        innerBox.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:15px; font-weight:700; color:#f1f5f9; line-height:1.7; word-break:break-word;";
-        var descRaw = g.desc ? g.desc : ("SSR " + g.ssrRate + "% / SR " + g.srRate + "% / R " + g.rRate + "%");
-        descRaw.split("\n").forEach(function (lineText) {
-          var isCenter = lineText.indexOf("[中央]") === 0;
-          var cleanLine = isCenter ? lineText.slice(4) : lineText;
-          var lineDiv = el("div", "", cleanLine === "" ? "\u00A0" : cleanLine);
-          lineDiv.style.textAlign = isCenter ? "center" : "left";
-          innerBox.appendChild(lineDiv);
-        });
-        box.appendChild(innerBox);
+        if (g.desc) {
+          var innerBox = el("div", "");
+          innerBox.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:15px; font-weight:700; color:#f1f5f9; line-height:1.7; word-break:break-word;";
+          g.desc.split("\n").forEach(function (lineText) {
+            var isCenter = lineText.indexOf("[中央]") === 0;
+            var cleanLine = isCenter ? lineText.slice(4) : lineText;
+            var lineDiv = el("div", "", cleanLine === "" ? "\u00A0" : cleanLine);
+            lineDiv.style.textAlign = isCenter ? "center" : "left";
+            innerBox.appendChild(lineDiv);
+          });
+          box.appendChild(innerBox);
+        }
+
+        if (g.lineupText) {
+          var lineupBox = el("div", "");
+          lineupBox.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:15px; font-weight:700; color:#f1f5f9; line-height:1.7; word-break:break-word;";
+          g.lineupText.split("\n").forEach(function (lineText) {
+            var isCenter = lineText.indexOf("[中央]") === 0;
+            var cleanLine = isCenter ? lineText.slice(4) : lineText;
+            var lineDiv = el("div", "", cleanLine === "" ? "\u00A0" : cleanLine);
+            lineDiv.style.textAlign = isCenter ? "center" : "left";
+            lineupBox.appendChild(lineDiv);
+          });
+          box.appendChild(lineupBox);
+        }
 
         if (g.subDesc) {
           var subTextEl = el("div", "");
