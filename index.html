@@ -582,26 +582,25 @@
       const REAL_GAS_URL = "https://script.google.com/macros/s/AKfycbzgAKkw-rKFvmV635kbS4pfhHmkYgP7Nl_GtGA45t2Bdhc8ebeqOAFx6Fna9Qfs_BeA2A/exec";
       const ADMIN_GAS_URL = "https://script.google.com/macros/s/AKfycbxxwCC_QIUTG-wfC7aidb_60oz4LYduNJzJmGhCPwVyljo-b0KGX0B2t-FbEAx9mKXgyw/exec";
 
-      function isRealModeSaved() {
-        if (window.GachaSystem) {
+      function isRealMode() {
+        if (window.GachaSystem && typeof window.GachaSystem.getState === "function") {
           return window.GachaSystem.getState().mode === "real";
         }
         try {
           const saved = JSON.parse(localStorage.getItem("grimoire_gacha_save_v1") || "{}");
-          return saved.mode === "real";
+          return saved && saved.mode === "real";
         } catch {
           return false;
         }
       }
 
       function getActiveGasUrl() {
-        return isRealModeSaved() ? REAL_GAS_URL : GAS_URL;
+        return isRealMode() ? GAS_URL : SIM_GAS_URL;
       }
 
       function getActiveLogStorageKey() {
-        return isRealModeSaved() ? "grimoire_rare_logs_real_v1" : "grimoire_rare_logs_v1";
+        return isRealMode() ? "gacha_logs_real_v6" : "gacha_logs_sim_v6";
       }
-
 
       const IMAGE_DIR = "./jpg_cards";
       const VIDEO_DIR = "./videos";
@@ -838,8 +837,9 @@
 
       function pullLogs() {
         const badge = document.getElementById("syncBadge");
-        const activeUrl = getActiveGasUrl();
-        const storageKey = getActiveLogStorageKey();
+        const real = isRealMode();
+        const storageKey = real ? "gacha_logs_real_v6" : "gacha_logs_sim_v6";
+
         try {
           const cached = JSON.parse(localStorage.getItem(storageKey) || "[]");
           logs = Array.isArray(cached) ? cached.map(normalizeLogItem).slice(0, 10) : [];
@@ -848,12 +848,17 @@
         }
         renderLogs();
 
-        if (!activeUrl) {
+        if (!real) {
+          if (badge) badge.textContent = "シミュレーター履歴";
+          return;
+        }
+
+        if (!GAS_URL) {
           if (badge) badge.textContent = "ローカル表示";
           return;
         }
         if (badge) badge.textContent = "同期中...";
-        fetchWithTimeout(`${activeUrl}?t=${Date.now()}`, { method: "GET" }, 3500)
+        fetchWithTimeout(`${GAS_URL}?t=${Date.now()}`, { method: "GET" }, 3500)
           .then((res) => res.json())
           .then((data) => {
             if (Array.isArray(data)) {
@@ -869,19 +874,13 @@
       }
 
       function sendLog(entry) {
-        const activeUrl = getActiveGasUrl();
-        if (!activeUrl) return;
-        fetchWithTimeout(activeUrl, {
+        if (!isRealMode() || !GAS_URL) return;
+        fetchWithTimeout(GAS_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(entry)
         }, 3500).catch(() => {});
       }
-
-      window.reloadModeLogs = function () {
-        pullLogs();
-      };
-
 
       function pickCard(pullNumber, totalCount, bannerConfig) {
         let basePool = pool;
@@ -944,8 +943,8 @@
           }
         }
 
-        if (bannerConfig && Array.isArray(bannerConfig.pickups) && bannerConfig.pickups.length > 0) {
-          const puCards = target.filter(c => bannerConfig.pickups.includes(toNFC(c.name)));
+         if (bannerConfig && Array.isArray(bannerConfig.pickups) && bannerConfig.pickups.length > 0) {
+          const puCards = target.filter(c => bannerConfig.pickups.some(pu => toNFC(c.name).includes(toNFC(pu))));
           const puRatio = (typeof bannerConfig.pickupRate === "number") ? (bannerConfig.pickupRate / 100) : 0.5;
           if (puCards.length > 0 && Math.random() < puRatio) {
             return puCards[Math.floor(Math.random() * puCards.length)];
@@ -954,7 +953,6 @@
 
         return target[Math.floor(Math.random() * target.length)];
       }
-
 
       function getHighestRarity(items) {
         if (items.some(c => c.rarity === "SSR")) return "SSR";
@@ -1207,7 +1205,10 @@
       } catch {}
 
       try {
-        const cached = JSON.parse(localStorage.getItem("gacha_logs_v6") || "[]");
+        const savedState = JSON.parse(localStorage.getItem("grimoire_gacha_save_v1") || "{}");
+        const isRealStart = savedState && savedState.mode === "real";
+        const initialKey = isRealStart ? "gacha_logs_real_v6" : "gacha_logs_sim_v6";
+        const cached = JSON.parse(localStorage.getItem(initialKey) || "[]");
         if (Array.isArray(cached)) logs = cached.map(normalizeLogItem).slice(0, 10);
       } catch {}
 
@@ -1240,7 +1241,7 @@
   <script>
   (function () {
     var ADMIN_GAS_URL = "https://script.google.com/macros/s/AKfycbxxwCC_QIUTG-wfC7aidb_60oz4LYduNJzJmGhCPwVyljo-b0KGX0B2t-FbEAx9mKXgyw/exec";
-    var STORAGE_KEY = "grimoire_gacha_save_v1";
+    var STORAGE_KEY = "grimoire_gacha_save_v3";
     var ADMIN_CACHE_KEY = "grimoire_admin_cache_v1";
     var MONTHLY_ALLOWANCE = 50000;
     var DEFAULT_REAL_COST = 3000;
@@ -1988,7 +1989,23 @@ var box = el("section", "box dynamic-gacha-box");
         leftGroup.style.cssText = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;";
 
         if (g.headingText) {
-          var headingBadge = el("div", "", g.headingText);
+          var resolvedHeading = String(g.headingText);
+          if (resolvedHeading.indexOf("[箱]") !== -1) {
+            var curBoxNum = 1;
+            if (g.boxId && state.boxProgress[g.boxId] && state.boxProgress[g.boxId].step) {
+              curBoxNum = state.boxProgress[g.boxId].step;
+            }
+            resolvedHeading = resolvedHeading.replace(/\[箱\]/g, curBoxNum + "箱目");
+          }
+          if (resolvedHeading.indexOf("[ステップ]") !== -1) {
+            var curStepNum = g.stepNum || 1;
+            resolvedHeading = resolvedHeading.replace(/\[ステップ\]/g, curStepNum + "ステップ目");
+          }
+          if (resolvedHeading.indexOf("[回]") !== -1) {
+            var nextTryNum = pulledTimes + 1;
+            resolvedHeading = resolvedHeading.replace(/\[回\]/g, nextTryNum + "回目");
+          }
+          var headingBadge = el("div", "", resolvedHeading);
           headingBadge.style.cssText = "background:#1e293b; border:1px solid #f59e0b; color:#fbbf24; font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px;";
           leftGroup.appendChild(headingBadge);
         }
