@@ -1983,15 +1983,26 @@ finalList.forEach(function (g) {
 var pulledTimes = state.gachaCounts[g.id] || 0;
 var ownedTickets = g.ticketName ? (state.tickets[g.ticketName] || 0) : 0;
 var box = el("section", "box dynamic-gacha-box");
-var head = el("div", "dynamic-gacha-header");
-var titleText = g.stepId ? (g.title + "（STEP " + g.stepNum + "/" + g._totalSteps + "）") : g.title;
-head.appendChild(el("div", "dynamic-gacha-title", titleText));
-if (g.periodText) {
-var periodBadge = el("div", "", g.periodText);
-periodBadge.style.cssText = "background:#1e293b; border:1px solid #f59e0b; color:#fbbf24; font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px;";
-head.appendChild(periodBadge);
-}
-box.appendChild(head);
+        var head = el("div", "dynamic-gacha-header");
+        var leftGroup = el("div", "");
+        leftGroup.style.cssText = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;";
+
+        if (g.headingText) {
+          var headingBadge = el("div", "", g.headingText);
+          headingBadge.style.cssText = "background:#1e293b; border:1px solid #f59e0b; color:#fbbf24; font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px;";
+          leftGroup.appendChild(headingBadge);
+        }
+
+        var titleText = g.stepId ? (g.title + "（STEP " + g.stepNum + "/" + g._totalSteps + "）") : g.title;
+        leftGroup.appendChild(el("div", "dynamic-gacha-title", titleText));
+        head.appendChild(leftGroup);
+
+        if (g.periodText) {
+          var periodLabel = el("div", "", g.periodText);
+          periodLabel.style.cssText = "color:#ffffff; font-size:12px; font-weight:800; margin-left:auto;";
+          head.appendChild(periodLabel);
+        }
+        box.appendChild(head);
 var innerBox = el("div", "");
 innerBox.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:15px; font-weight:700; color:#f1f5f9; line-height:1.7; white-space:pre-wrap; word-break:break-word;";
 innerBox.textContent = g.desc ? g.desc : ("SSR " + g.ssrRate + "% / SR " + g.srRate + "% / R " + g.rRate + "%");
