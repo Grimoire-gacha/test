@@ -2003,15 +2003,30 @@ var box = el("section", "box dynamic-gacha-box");
           head.appendChild(periodLabel);
         }
         box.appendChild(head);
-var innerBox = el("div", "");
-innerBox.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:15px; font-weight:700; color:#f1f5f9; line-height:1.7; white-space:pre-wrap; word-break:break-word;";
-innerBox.textContent = g.desc ? g.desc : ("SSR " + g.ssrRate + "% / SR " + g.srRate + "% / R " + g.rRate + "%");
-box.appendChild(innerBox);
-if (g.subDesc) {
-var subTextEl = el("div", "", g.subDesc);
-subTextEl.style.cssText = "text-align:center; font-size:13.5px; font-weight:700; color:#cbd5e1; line-height:1.65; margin-bottom:12px; white-space:pre-wrap; word-break:break-word;";
-box.appendChild(subTextEl);
-}
+        var innerBox = el("div", "");
+        innerBox.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:15px; font-weight:700; color:#f1f5f9; line-height:1.7; word-break:break-word;";
+        var descRaw = g.desc ? g.desc : ("SSR " + g.ssrRate + "% / SR " + g.srRate + "% / R " + g.rRate + "%");
+        descRaw.split("\n").forEach(function (lineText) {
+          var isCenter = lineText.indexOf("[中央]") === 0;
+          var cleanLine = isCenter ? lineText.slice(4) : lineText;
+          var lineDiv = el("div", "", cleanLine === "" ? "\u00A0" : cleanLine);
+          lineDiv.style.textAlign = isCenter ? "center" : "left";
+          innerBox.appendChild(lineDiv);
+        });
+        box.appendChild(innerBox);
+
+        if (g.subDesc) {
+          var subTextEl = el("div", "");
+          subTextEl.style.cssText = "font-size:13.5px; font-weight:700; color:#cbd5e1; line-height:1.65; margin-bottom:12px; word-break:break-word;";
+          g.subDesc.split("\n").forEach(function (lineText) {
+            var isCenter = lineText.indexOf("[中央]") === 0;
+            var cleanLine = isCenter ? lineText.slice(4) : lineText;
+            var lineDiv = el("div", "", cleanLine === "" ? "\u00A0" : cleanLine);
+            lineDiv.style.textAlign = isCenter ? "center" : "left";
+            subTextEl.appendChild(lineDiv);
+          });
+          box.appendChild(subTextEl);
+        }
 var effectiveCost = (pulledTimes === 0 && typeof g.firstCost === "number") ? g.firstCost : g.costGold;
 var isTicketGacha = g.ticketName && g.ticketCost > 0;
 var drawCount = g.pullCount || 10;
