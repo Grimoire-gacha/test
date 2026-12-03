@@ -595,7 +595,7 @@
       }
 
       function getActiveGasUrl() {
-        return isRealMode() ? GAS_URL : SIM_GAS_URL;
+        return isRealMode() ? REAL_GAS_URL : GAS_URL;
       }
 
       function getActiveLogStorageKey() {
@@ -837,9 +837,8 @@
 
       function pullLogs() {
         const badge = document.getElementById("syncBadge");
-        const real = isRealMode();
-        const storageKey = real ? "gacha_logs_real_v6" : "gacha_logs_sim_v6";
-
+        const activeUrl = getActiveGasUrl();
+        const storageKey = getActiveLogStorageKey();
         try {
           const cached = JSON.parse(localStorage.getItem(storageKey) || "[]");
           logs = Array.isArray(cached) ? cached.map(normalizeLogItem).slice(0, 10) : [];
@@ -848,17 +847,12 @@
         }
         renderLogs();
 
-        if (!real) {
-          if (badge) badge.textContent = "シミュレーター履歴";
-          return;
-        }
-
-        if (!GAS_URL) {
+        if (!activeUrl) {
           if (badge) badge.textContent = "ローカル表示";
           return;
         }
         if (badge) badge.textContent = "同期中...";
-        fetchWithTimeout(`${GAS_URL}?t=${Date.now()}`, { method: "GET" }, 3500)
+        fetchWithTimeout(`${activeUrl}?t=${Date.now()}`, { method: "GET" }, 3500)
           .then((res) => res.json())
           .then((data) => {
             if (Array.isArray(data)) {
@@ -874,8 +868,9 @@
       }
 
       function sendLog(entry) {
-        if (!isRealMode() || !GAS_URL) return;
-        fetchWithTimeout(GAS_URL, {
+        const activeUrl = getActiveGasUrl();
+        if (!activeUrl) return;
+        fetchWithTimeout(activeUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(entry)
