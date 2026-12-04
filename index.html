@@ -835,7 +835,10 @@
         poolLoaded = true;
       }
 
+      let pullRequestId = 0;
+
       function pullLogs() {
+        const reqId = ++pullRequestId;
         const badge = document.getElementById("syncBadge");
         const activeUrl = getActiveGasUrl();
         const storageKey = getActiveLogStorageKey();
@@ -855,14 +858,16 @@
         fetchWithTimeout(`${activeUrl}?t=${Date.now()}`, { method: "GET" }, 3500)
           .then((res) => res.json())
           .then((data) => {
+            if (reqId !== pullRequestId) return;
             if (Array.isArray(data)) {
               logs = data.map(normalizeLogItem).slice(0, 10);
               try { localStorage.setItem(storageKey, JSON.stringify(logs)); } catch {}
               renderLogs();
-              if (badge) badge.textContent = "オンライン同期済み";
+              if (badge) badge.textContent = "同期済み";
             }
           })
           .catch(() => {
+            if (reqId !== pullRequestId) return;
             if (badge) badge.textContent = "キャッシュ表示";
           });
       }
@@ -876,6 +881,10 @@
           body: JSON.stringify(entry)
         }, 3500).catch(() => {});
       }
+
+      window.reloadModeLogs = function () {
+        pullLogs();
+      };
 
       function pickCard(pullNumber, totalCount, bannerConfig) {
         let basePool = pool;
