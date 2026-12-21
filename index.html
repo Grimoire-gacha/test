@@ -694,44 +694,45 @@
       filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
     }
     /* 左上：レアリティバッジ（N / N+ / R / R+ / SR / SR+ / SSR / SSR+） */
+    /* 左上：レアリティバッジ（N=青 / R=銅 / SR=銀 / SSR=金） */
     .card-rar-badge {
       position: absolute;
-      top: 2px;
-      left: 2px;
-      padding: 1px 5px;
+      top: 3px;
+      left: 3px;
+      padding: 2px 6px;
       border-radius: 5px;
-      font-size: 11px;
+      font-size: 12.5px;
       font-weight: 900;
-      line-height: 1.2;
+      line-height: 1.15;
       letter-spacing: -0.02em;
       z-index: 3;
       pointer-events: none;
       border: 1.5px solid #ffffff;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
     }
-    .card-rar-badge.rar-N   { background: linear-gradient(180deg, #94a3b8, #475569); color: #ffffff; }
-    .card-rar-badge.rar-R   { background: linear-gradient(180deg, #38bdf8, #0284c7); color: #ffffff; }
-    .card-rar-badge.rar-SR  { background: linear-gradient(180deg, #fbbf24, #d97706); color: #ffffff; }
-    .card-rar-badge.rar-SSR { background: linear-gradient(135deg, #ff6b6b, #fcc419, #51cf66, #339af0, #cc5de8); color: #ffffff; }
+    .card-rar-badge.rar-N   { background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%); color: #ffffff; }
+    .card-rar-badge.rar-R   { background: linear-gradient(180deg, #d97706 0%, #92400e 55%, #b45309 100%); color: #fffbeb; }
+    .card-rar-badge.rar-SR  { background: linear-gradient(180deg, #f1f5f9 0%, #94a3b8 55%, #cbd5e1 100%); color: #0f172a; text-shadow: 0 1px 0 #ffffff; }
+    .card-rar-badge.rar-SSR { background: linear-gradient(180deg, #fef08a 0%, #eab308 50%, #ca8a04 100%); color: #422006; text-shadow: 0 1px 0 #fef9c3; }
 
-    /* 右下：覚醒星アイコン（★★：覚醒前は1つ目黄・2つ目灰、覚醒後は両方黄） */
+    /* 右下：覚醒星アイコン（白縁取り付き大きめSVG星2つ） */
     .card-stars-badge {
       position: absolute;
       bottom: 2px;
-      right: 3px;
+      right: 2px;
       display: flex;
       align-items: center;
-      gap: 1px;
-      font-size: 13px;
-      font-weight: 900;
-      line-height: 1;
+      gap: 0px;
       z-index: 3;
       pointer-events: none;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.95));
+      filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.85));
     }
-    .card-star-on  { color: #fde047; -webkit-text-stroke: 0.7px #78350f; }
-    .card-star-off { color: #64748b; -webkit-text-stroke: 0.7px #0f172a; opacity: 0.85; }
+    .card-stars-badge svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
 
     /* 右上：親愛度突破ピンクハート（白縁取り付き） */
     .limit-heart-badge {
@@ -3653,11 +3654,12 @@ filtered.sort(function (a, b) { return a.order - b.order; });
           var rarBadge = el("div", "card-rar-badge rar-" + baseRar, item.rarityPlus);
           cell.appendChild(rarBadge);
 
-          // 右下：星2つ（覚醒前は★☆、覚醒後は★★）
+          // 右下：星2つ（白縁取り付きSVG：覚醒前は黄＋灰、覚醒後は黄＋黄）
           var starsBadge = el("div", "card-stars-badge");
-          var s1 = el("span", "card-star-on", "★");
-          var s2 = el("span", item.isAwakened ? "card-star-on" : "card-star-off", "★");
-          starsBadge.append(s1, s2);
+          var starPath = '<path d="M12 2.4L14.9 8.3L21.4 9.2L16.7 13.8L17.8 20.3L12 17.2L6.2 20.3L7.3 13.8L2.6 9.2L9.1 8.3L12 2.4Z" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round" ';
+          var s1Svg = '<svg viewBox="0 0 24 24">' + starPath + 'fill="#facc15"/></svg>';
+          var s2Svg = '<svg viewBox="0 0 24 24">' + starPath + 'fill="' + (item.isAwakened ? '#facc15' : '#64748b') + '"/></svg>';
+          starsBadge.innerHTML = s1Svg + s2Svg;
           cell.appendChild(starsBadge);
 
           // 右上：親愛度突破ピンクハート（所持生徒で1〜5回の時のみ）
