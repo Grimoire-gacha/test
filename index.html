@@ -1342,7 +1342,27 @@
   <div id="pleasurePageArea" style="display:none; max-width:720px; margin:0 auto; padding:12px;">
     <section class="box" id="pleasureTownContainer"></section>
   </div>
-
+  <!-- ===== チップ購入モーダル（Twitter/Xアプリ内ブラウザ完全対応） ===== -->
+  <div class="filter-modal-backdrop" id="buyChipModal" style="z-index:1200;">
+    <div class="filter-modal-box" style="max-width:360px;">
+      <div class="filter-modal-body" style="text-align:center;">
+        <div style="font-size:16px; font-weight:900; color:#fde047; margin-bottom:6px;">チップ購入</div>
+        <div style="font-size:12px; color:#cbd5e1; font-weight:800; margin-bottom:10px;">レート：100G ＝ 100チップ</div>
+        <div id="buyChipOwnedGoldText" style="font-size:13px; color:#38bdf8; font-weight:900; margin-bottom:12px;">所持ゴールド：0G</div>
+        <input type="number" id="buyChipAmountInput" min="1" step="100" value="100" style="width:100%; box-sizing:border-box; background:#0f172a; border:1.5px solid #f59e0b; border-radius:8px; padding:10px; color:#ffffff; font-size:18px; font-weight:900; text-align:center; margin-bottom:10px;">
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:6px;">
+          <button type="button" class="box-back-btn" id="buyChipAdd100" style="padding:7px 0;">+100</button>
+          <button type="button" class="box-back-btn" id="buyChipAdd500" style="padding:7px 0;">+500</button>
+          <button type="button" class="box-back-btn" id="buyChipAdd1000" style="padding:7px 0;">+1000</button>
+          <button type="button" class="box-back-btn" id="buyChipMaxBtn" style="padding:7px 0; color:#fde047;">最大</button>
+        </div>
+      </div>
+      <div class="filter-modal-footer">
+        <button type="button" class="filter-reset-btn" id="buyChipCancelBtn">キャンセル</button>
+        <button type="button" class="filter-close-btn" id="buyChipConfirmBtn">購入する</button>
+      </div>
+    </div>
+  </div>
   <!-- ===== 絞り込み/並び替えモーダル ===== -->
   <div class="filter-modal-backdrop" id="filterSortModal">
     <div class="filter-modal-box">
@@ -4058,23 +4078,57 @@ return { id: "", name: "ノーペア", mult: 0 };
 
     function openBuyChipPrompt() {
       ensurePtSaveFields();
-      var buyNum = prompt("購入するチップ枚数を入力してください（100G ＝ 100チップ）\n現在の所持ゴールド：" + state.gold.toLocaleString() + "G", "100");
-      if (buyNum === null) return;
-      var amt = Math.floor(Number(buyNum));
-      if (!amt || amt <= 0) {
-        showSimpleMessage("1以上の数字を入力してください");
-        return;
+      var modal = document.getElementById("buyChipModal");
+      var goldTxt = document.getElementById("buyChipOwnedGoldText");
+      var inputEl = document.getElementById("buyChipAmountInput");
+      if (!modal || !inputEl) return;
+
+      if (goldTxt) {
+        goldTxt.textContent = "所持ゴールド：" + state.gold.toLocaleString() + "G";
       }
-      if (state.gold < amt) {
-        showSimpleMessage("ゴールドが足りません");
-        return;
+      inputEl.value = state.gold >= 100 ? "100" : String(Math.max(1, Math.floor(state.gold)));
+
+      var addVal = function (delta) {
+        var cur = Math.max(0, Math.floor(Number(inputEl.value) || 0));
+        var next = Math.min(Math.floor(state.gold), cur + delta);
+        inputEl.value = String(Math.max(1, next));
+      };
+
+      var btn100 = document.getElementById("buyChipAdd100");
+      var btn500 = document.getElementById("buyChipAdd500");
+      var btn1000 = document.getElementById("buyChipAdd1000");
+      var btnMax = document.getElementById("buyChipMaxBtn");
+      var cancelBtn = document.getElementById("buyChipCancelBtn");
+      var confirmBtn = document.getElementById("buyChipConfirmBtn");
+
+      if (btn100) btn100.onclick = function () { addVal(100); };
+      if (btn500) btn500.onclick = function () { addVal(500); };
+      if (btn1000) btn1000.onclick = function () { addVal(1000); };
+      if (btnMax) btnMax.onclick = function () { inputEl.value = String(Math.max(1, Math.floor(state.gold))); };
+      if (cancelBtn) cancelBtn.onclick = function () { modal.classList.remove("active"); };
+
+      if (confirmBtn) {
+        confirmBtn.onclick = function () {
+          var amt = Math.floor(Number(inputEl.value));
+          if (!amt || amt <= 0) {
+            showSimpleMessage("1以上の数字を入力してください");
+            return;
+          }
+          if (state.gold < amt) {
+            showSimpleMessage("ゴールドが足りません");
+            return;
+          }
+          state.gold -= amt;
+          state.pt.chips += amt;
+          saveData(state);
+          updateUI();
+          modal.classList.remove("active");
+          renderPleasureTown();
+          showSimpleMessage("チップを " + amt.toLocaleString() + "枚 購入しました！");
+        };
       }
-      state.gold -= amt;
-      state.pt.chips += amt;
-      saveData(state);
-      updateUI();
-      renderPleasureTown();
-      showSimpleMessage("チップを " + amt.toLocaleString() + "枚 購入しました！");
+
+      modal.classList.add("active");
     }
 
     function startPokerGame(betAmount) {
