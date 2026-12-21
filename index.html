@@ -1155,7 +1155,7 @@
       font-weight: 900;
       color: #fde047;
       text-shadow: 0 2px 8px #000000, 0 0 12px #f59e0b;
-      animation: ptSlideRightToLeft 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: ptSlideRightToLeft 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .pt-marquee-text.lose {
       color: #93c5fd;
@@ -1163,8 +1163,8 @@
     }
     @keyframes ptSlideRightToLeft {
       0% { transform: translateX(100%); opacity: 1; }
-      36% { transform: translateX(0%); opacity: 1; }
-      56% { transform: translateX(0%); opacity: 1; }
+      34% { transform: translateX(0%); opacity: 1; }
+      54% { transform: translateX(0%); opacity: 1; }
       100% { transform: translateX(-100%); opacity: 0; }
     }
 
@@ -3993,10 +3993,16 @@ return { id: "", name: "ノーペア", mult: 0 };
       overlay.appendChild(txt);
       stageContainer.appendChild(overlay);
 
-      setTimeout(function () {
+      var finished = false;
+      function finishMarquee() {
+        if (finished) return;
+        finished = true;
         if (overlay.parentNode) overlay.remove();
         if (onComplete) onComplete();
-      }, 2800);
+      }
+
+      txt.addEventListener("animationend", finishMarquee);
+      setTimeout(finishMarquee, 1780);
     }
 
     function createPlayingCardElement(cardObj, isFlipped, animClass, showHold) {
