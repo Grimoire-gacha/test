@@ -669,6 +669,8 @@
       border-radius: 8px;
       overflow: hidden;
       border: 1px solid #334155;
+      content-visibility: auto;
+      contain-intrinsic-size: 90px 120px;
     }
     .card-thumb-cell img {
       width: 100%;
@@ -682,20 +684,32 @@
       position: absolute;
       top: 2px;
       right: 2px;
-      width: 22px;
-      height: 22px;
+      width: 28px;
+      height: 28px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle, #ff7eb3 0%, #ff2a7a 100%);
-      clip-path: path("M11 20.2C11 20.2 1.5 13.8 1.5 7.2C1.5 4.1 3.9 1.8 6.8 1.8C8.6 1.8 10.2 2.7 11 4.1C11.8 2.7 13.4 1.8 15.2 1.8C18.1 1.8 20.5 4.1 20.5 7.2C20.5 13.8 11 20.2 11 20.2Z");
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 900;
-      text-shadow: 0 1px 2px #880e4f, 0 0 3px #880e4f;
       z-index: 3;
       pointer-events: none;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
     }
+    .limit-heart-badge svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .limit-heart-badge span {
+      position: relative;
+      z-index: 2;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+      margin-top: -1px;
+      text-shadow: 0 1px 2px #880e4f, 0 0 3px #880e4f;
+    }
+
     .pagination-bar {
       display: flex;
       flex-wrap: wrap;
@@ -817,28 +831,58 @@
       cursor: pointer;
     }
 
-    /* ===== プレジャータウン（ポーカー＆ダブルアップ） ===== */
+    /* ===== プレジャータウン（ポーカー＆ダブルアップ・完全固定ワン画面） ===== */
+    body.pt-immersion-mode {
+      overflow: hidden !important;
+      padding-bottom: 12px !important;
+    }
+    body.pt-immersion-mode .bottom-nav-bar {
+      display: none !important;
+    }
+    #pleasurePageArea {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      box-sizing: border-box;
+    }
     #pleasureTownContainer {
-      min-height: 540px;
+      width: 100%;
+      height: 590px;
+      max-height: calc(100dvh - 86px);
+      box-sizing: border-box;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      overflow: hidden;
+      font-size: 13px;
+    }
+    body.pt-immersion-mode #pleasureTownContainer {
+      max-height: calc(100dvh - 24px);
+    }
+    .pt-main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
     }
     .pt-header-card {
       background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%);
       border: 2px solid #f59e0b;
-      border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 12px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      flex-shrink: 0;
     }
     .pt-jp-banner {
       background: linear-gradient(90deg, #78350f 0%, #b45309 50%, #78350f 100%);
       border: 1.5px solid #fde047;
-      border-radius: 10px;
-      padding: 7px 12px;
+      border-radius: 8px;
+      padding: 5px 10px;
       text-align: center;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .pt-jp-label {
       font-size: 11px;
@@ -847,7 +891,7 @@
       letter-spacing: 0.08em;
     }
     .pt-jp-val {
-      font-size: 21px;
+      font-size: 19px;
       font-weight: 900;
       color: #ffffff;
       text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
@@ -861,7 +905,7 @@
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 8px;
-      padding: 8px 10px;
+      padding: 6px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -883,7 +927,7 @@
     .pt-bet-btn {
       width: 100%;
       border-radius: 12px;
-      padding: 14px 16px;
+      padding: 13px 16px;
       border: 2px solid #fde047;
       background: linear-gradient(180deg, #2563eb 0%, #1e40af 100%);
       color: #ffffff;
@@ -891,7 +935,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
     }
     .pt-bet-btn:active {
@@ -900,7 +944,7 @@
     .pt-prize-open-btn {
       width: 100%;
       border-radius: 10px;
-      padding: 12px;
+      padding: 11px;
       border: 2px solid #f9a8d4;
       background: linear-gradient(180deg, #db2777 0%, #9d174d 100%);
       color: #ffffff;
@@ -914,20 +958,20 @@
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 10px;
-      padding: 8px 10px;
-      margin-bottom: 10px;
+      padding: 6px 8px;
+      margin-bottom: 6px;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 4px 10px;
+      gap: 3px 8px;
       font-size: 11px;
       font-weight: 800;
-      min-height: 112px;
+      flex-shrink: 0;
     }
     .pt-pay-row {
       display: flex;
       justify-content: space-between;
       color: #cbd5e1;
-      padding: 3px 5px;
+      padding: 2px 5px;
       border-radius: 4px;
     }
     .pt-pay-row.hit {
@@ -940,8 +984,8 @@
     .poker-stage-wrap {
       position: relative;
       overflow: hidden;
-      padding: 6px 0;
-      min-height: 165px;
+      padding: 4px 0;
+      flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -950,7 +994,9 @@
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 6px;
-      margin: 8px 0;
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
       perspective: 900px;
     }
     .playing-card-slot {
@@ -960,17 +1006,17 @@
       user-select: none;
     }
     .playing-card-slot.deal-in {
-      animation: cardDropIn 0.24s ease-out;
+      animation: cardDropIn 0.28s ease-out;
     }
     .playing-card-slot.discard-out {
-      animation: cardFlyUp 0.22s ease-in forwards;
+      animation: cardFlyUp 0.25s ease-in forwards;
     }
     .playing-card-inner {
       position: relative;
       width: 100%;
       height: 100%;
       transform-style: preserve-3d;
-      transition: transform 0.24s ease-out;
+      transition: transform 0.28s ease-out;
     }
     .playing-card-inner.is-flipped {
       transform: rotateY(180deg);
@@ -1032,7 +1078,7 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
     }
 
-    /* 右から左へ流れる演出テロップ（真ん中で一呼吸止まる） */
+    /* 右から左へ流れる演出テロップ（ゆっくり流れて真ん中で一呼吸止まる） */
     .pt-marquee-overlay {
       position: absolute;
       left: 0;
@@ -1043,7 +1089,7 @@
       overflow: hidden;
       z-index: 20;
       padding: 8px 0;
-      background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.9) 15%, rgba(15, 23, 42, 0.9) 85%, transparent);
+      background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.92) 15%, rgba(15, 23, 42, 0.92) 85%, transparent);
     }
     .pt-marquee-text {
       display: block;
@@ -1054,7 +1100,7 @@
       font-weight: 900;
       color: #fde047;
       text-shadow: 0 2px 8px #000000, 0 0 12px #f59e0b;
-      animation: ptSlideRightToLeft 2.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: ptSlideRightToLeft 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .pt-marquee-text.lose {
       color: #93c5fd;
@@ -1062,8 +1108,8 @@
     }
     @keyframes ptSlideRightToLeft {
       0% { transform: translateX(100%); opacity: 1; }
-      28% { transform: translateX(0%); opacity: 1; }
-      72% { transform: translateX(0%); opacity: 1; }
+      36% { transform: translateX(0%); opacity: 1; }
+      56% { transform: translateX(0%); opacity: 1; }
       100% { transform: translateX(-100%); opacity: 0; }
     }
 
@@ -1072,7 +1118,8 @@
       display: grid;
       grid-template-columns: repeat(10, 1fr);
       gap: 4px;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
+      flex-shrink: 0;
     }
     .du-lamp {
       background: #1e293b;
@@ -1100,13 +1147,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 20px;
-      margin: 12px 0;
-      min-height: 165px;
+      gap: 24px;
+      flex: 1;
       perspective: 900px;
     }
     .du-card-box {
-      width: 96px;
+      width: 92px;
       aspect-ratio: 2 / 3;
       position: relative;
     }
@@ -1114,15 +1160,15 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-top: 10px;
+      margin-top: 8px;
     }
     .du-low-btn {
       background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
       color: #ffffff;
       border: 2px solid #93c5fd;
       border-radius: 10px;
-      padding: 12px;
-      font-size: 16px;
+      padding: 11px;
+      font-size: 15px;
       font-weight: 900;
       cursor: pointer;
     }
@@ -1131,15 +1177,25 @@
       color: #ffffff;
       border: 2px solid #fca5a5;
       border-radius: 10px;
-      padding: 12px;
-      font-size: 16px;
+      padding: 11px;
+      font-size: 15px;
       font-weight: 900;
       cursor: pointer;
+    }
+    .pt-bottom-action-box {
+      min-height: 86px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      flex-shrink: 0;
     }
     .pt-bottom-left-bar {
       display: flex;
       justify-content: flex-start;
-      margin-top: 14px;
+      align-items: center;
+      height: 36px;
+      margin-top: 6px;
+      flex-shrink: 0;
     }
 
   </style>
@@ -3276,18 +3332,77 @@ toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
       ];
     }
 
-    function setImgWithFallback(imgEl, candidates) {
+    var _thumbDataUrlCache = {};
+    var _thumbQueue = [];
+    var _thumbActiveCount = 0;
+
+    function processNextThumbJob() {
+      if (_thumbActiveCount >= 6 || _thumbQueue.length === 0) return;
+      var job = _thumbQueue.shift();
+      if (!job || !job.imgEl) {
+        processNextThumbJob();
+        return;
+      }
+      _thumbActiveCount += 1;
+
       var idx = 0;
-      imgEl.onerror = function () {
-        idx += 1;
-        if (idx < candidates.length) {
-          imgEl.src = candidates[idx];
-        } else {
-          imgEl.onerror = null;
-          imgEl.style.visibility = "hidden";
+
+      var loader = new Image();
+      loader.decoding = "async";
+
+      function tryLoadCandidate() {
+        if (idx >= job.candidates.length) {
+          job.imgEl.style.visibility = "hidden";
+          _thumbActiveCount -= 1;
+          processNextThumbJob();
+          return;
         }
-      };
-      imgEl.src = candidates[0];
+        var url = job.candidates[idx];
+        if (_thumbDataUrlCache[url]) {
+          job.imgEl.src = _thumbDataUrlCache[url];
+          _thumbActiveCount -= 1;
+          processNextThumbJob();
+          return;
+        }
+        loader.onload = function () {
+          try {
+            var targetW = 150;
+            var ratio = loader.naturalHeight / (loader.naturalWidth || 1);
+            var targetH = Math.max(1, Math.round(targetW * ratio));
+            var canvas = document.createElement("canvas");
+            canvas.width = targetW;
+            canvas.height = targetH;
+            var ctx = canvas.getContext("2d");
+            ctx.drawImage(loader, 0, 0, targetW, targetH);
+            var smallUrl = canvas.toDataURL("image/jpeg", 0.72);
+            _thumbDataUrlCache[url] = smallUrl;
+            job.imgEl.src = smallUrl;
+          } catch (e) {
+            _thumbDataUrlCache[url] = url;
+            job.imgEl.src = url;
+          }
+          _thumbActiveCount -= 1;
+          processNextThumbJob();
+        };
+        loader.onerror = function () {
+          idx += 1;
+          tryLoadCandidate();
+        };
+        loader.src = url;
+      }
+
+      tryLoadCandidate();
+    }
+
+    function setImgWithFallback(imgEl, candidates) {
+      imgEl.decoding = "async";
+      var firstUrl = candidates[0];
+      if (_thumbDataUrlCache[firstUrl]) {
+        imgEl.src = _thumbDataUrlCache[firstUrl];
+        return;
+      }
+      _thumbQueue.push({ imgEl: imgEl, candidates: candidates });
+      processNextThumbJob();
     }
 
     function expandOwnedUnits(cardMeta, totalOwnedCount) {
@@ -3504,32 +3619,35 @@ filtered.sort(function (a, b) { return b.obtainedIdx - a.obtainedIdx; });
 } else {
 filtered.sort(function (a, b) { return a.order - b.order; });
 }
-var perPage = 400;
-var totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
-if (studentCurrentPage > totalPages) studentCurrentPage = totalPages;
-if (studentCurrentPage < 1) studentCurrentPage = 1;
-var startIdx = (studentCurrentPage - 1) * perPage;
-var pageSlice = filtered.slice(startIdx, startIdx + perPage);
-grid.innerHTML = "";
-if (pageSlice.length === 0) {
-var emptyMsg = el("div", "", "該当する生徒がいません");
-emptyMsg.style.cssText = "grid-column:1/-1; text-align:center; padding:30px 10px; color:#94a3b8; font-size:13px; font-weight:800;";
-grid.appendChild(emptyMsg);
-} else {
-pageSlice.forEach(function (item) {
-var cell = el("div", "card-thumb-cell" + (item.unlocked ? "" : " unowned"));
-var img = document.createElement("img");
-img.loading = "lazy";
-img.alt = item.name;
-var candidates = item.isAwakened
-? buildPlusImageCandidates(item.name, item.branchType)
-: buildNormalImageCandidates(item.name);
-setImgWithFallback(img, candidates);
-cell.appendChild(img);
-if (currentStudentSubView === "owned" && item.limitBreak > 0) {
-var heartBadge = el("div", "limit-heart-badge", String(item.limitBreak));
-cell.appendChild(heartBadge);
-}
+      var perPage = 300;
+      var totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+      if (studentCurrentPage > totalPages) studentCurrentPage = totalPages;
+      if (studentCurrentPage < 1) studentCurrentPage = 1;
+
+      var startIdx = (studentCurrentPage - 1) * perPage;
+      var pageSlice = filtered.slice(startIdx, startIdx + perPage);
+
+      grid.innerHTML = "";
+      if (pageSlice.length === 0) {
+        var emptyMsg = el("div", "", "該当する生徒がいません");
+        emptyMsg.style.cssText = "grid-column:1/-1; text-align:center; padding:30px 10px; color:#94a3b8; font-size:13px; font-weight:800;";
+        grid.appendChild(emptyMsg);
+      } else {
+        pageSlice.forEach(function (item) {
+          var cell = el("div", "card-thumb-cell" + (item.unlocked ? "" : " unowned"));
+          var img = document.createElement("img");
+          img.alt = item.name;
+          var candidates = item.isAwakened
+            ? buildPlusImageCandidates(item.name, item.branchType)
+            : buildNormalImageCandidates(item.name);
+          setImgWithFallback(img, candidates);
+          cell.appendChild(img);
+
+          if (currentStudentSubView === "owned" && item.limitBreak > 0) {
+            var heartBadge = el("div", "limit-heart-badge");
+            heartBadge.innerHTML = '<svg viewBox="0 0 28 28"><defs><linearGradient id="hbGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#ff85b3"/><stop offset="100%" stop-color="#ff1e70"/></linearGradient></defs><path d="M14 25.2C14 25.2 2.2 17.5 2.2 9.4C2.2 5.5 5.2 2.6 8.8 2.6C11.0 2.6 13.0 3.7 14 5.4C15.0 3.7 17.0 2.6 19.2 2.6C22.8 2.6 25.8 5.5 25.8 9.4C25.8 17.5 14 25.2 14 25.2Z" fill="url(#hbGrad)" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/></svg><span>' + String(item.limitBreak) + '</span>';
+            cell.appendChild(heartBadge);
+          }
 grid.appendChild(cell);
 });
 }
@@ -3834,7 +3952,7 @@ return { id: "", name: "ノーペア", mult: 0 };
       setTimeout(function () {
         if (overlay.parentNode) overlay.remove();
         if (onComplete) onComplete();
-      }, 2300);
+      }, 2800);
     }
 
     function createPlayingCardElement(cardObj, isFlipped, animClass, showHold) {
@@ -3952,7 +4070,7 @@ return { id: "", name: "ノーペア", mult: 0 };
           }
         }
         renderPleasureTown(false, replacedIndices);
-      }, hasDiscard ? 240 : 20);
+      }, hasDiscard ? 280 : 30);
     }
 
     function finishPokerPayout(finalWonChips, stayOnScreen) {
@@ -4045,181 +4163,226 @@ return { id: "", name: "ノーペア", mult: 0 };
             renderPleasureTown(false);
           });
         }
-      }, 360);
+      }, 650);
     }
 
-function renderPleasureTown(isInitialDeal, replacedIndices) {
-ensurePtSaveFields();
-var box = document.getElementById("pleasureTownContainer");
-if (!box) return;
-box.style.textAlign = "left";
-box.innerHTML = "";
-var ptCfg = window.GachaSystem.getPleasureTownConfig();
-var curJp = Number(ptCfg.currentJp || 10000);
-// 上部共通ステータス（JACKPOT・所持チップ・累計獲得枚数）
-var headCard = el("div", "pt-header-card");
-var jpBanner = el("div", "pt-jp-banner");
-var jpValDiv = el("div", "pt-jp-val", curJp.toLocaleString() + " チップ");
-jpValDiv.id = "ptJpValueText";
-jpBanner.append(
-el("div", "pt-jp-label", "★ JACKPOT ★"),
-jpValDiv
-);
-headCard.appendChild(jpBanner);
-var statsRow = el("div", "pt-stats-row");
-var chipBox = el("div", "pt-stat-box");
-var chipLeft = el("div", "");
-var cLbl = el("div", "", "所持チップ");
-cLbl.style.cssText = "font-size:11px; color:#94a3b8; font-weight:800;";
-var cVal = el("div", "", state.pt.chips.toLocaleString() + " 枚");
-cVal.style.cssText = "font-size:15px; color:#fde047; font-weight:900;";
-chipLeft.append(cLbl, cVal);
-var plusBtn = Object.assign(el("button", "pt-chip-plus-btn", "＋"), { type: "button" });
-plusBtn.onclick = openBuyChipPrompt;
-chipBox.append(chipLeft, plusBtn);
-var totalBox = el("div", "pt-stat-box");
-var totInner = el("div", "");
-var tLbl = el("div", "", "累計獲得枚数");
-tLbl.style.cssText = "font-size:11px; color:#94a3b8; font-weight:800;";
-var tVal = el("div", "", state.pt.totalWon.toLocaleString() + " 枚");
-tVal.style.cssText = "font-size:15px; color:#38bdf8; font-weight:900;";
-totInner.append(tLbl, tVal);
-totalBox.appendChild(totInner);
-statsRow.append(chipBox, totalBox);
-headCard.appendChild(statsRow);
-box.appendChild(headCard);
-// ===== 1. トップ画面 =====
-if (ptState.view === "top") {
-[1, 5, 20].forEach(function (bNum) {
-var btn = Object.assign(el("button", "pt-bet-btn"), { type: "button" });
-var left = el("div", "");
-var title = el("div", "", bNum + "ベットポーカー");
-title.style.cssText = "font-size:17px; font-weight:900;";
-var hs = state.pt.highScores[String(bNum)] || 0;
-var sub = el("div", "", "ハイスコア：" + hs.toLocaleString() + " 枚");
-sub.style.cssText = "font-size:12px; color:#fde047; font-weight:800; margin-top:2px;";
-left.append(title, sub);
-var right = el("div", "", "PLAY ▶");
-right.style.cssText = "font-size:14px; font-weight:900; color:#93c5fd;";
-btn.append(left, right);
-btn.onclick = function () { startPokerGame(bNum); };
-box.appendChild(btn);
-});
-var prizeBtn = Object.assign(el("button", "pt-prize-open-btn", "景品交換"), { type: "button" });
-prizeBtn.onclick = function () {
-ptState.view = "prize";
-renderPleasureTown();
-};
-box.appendChild(prizeBtn);
-return;
-}
-// ===== 2. 景品交換画面 =====
-if (ptState.view === "prize") {
-var topRow = el("div", "box-top-bar");
-var backBtn = Object.assign(el("button", "box-back-btn", "← 戻る"), { type: "button" });
-backBtn.onclick = function () { ptState.view = "top"; renderPleasureTown(); };
-var pTitle = el("div", "", "景品交換所");
-pTitle.style.cssText = "font-size:16px; font-weight:900; color:#f8fafc;";
-topRow.append(backBtn, pTitle, el("div", ""));
-box.appendChild(topRow);
-var prizes = window.GachaSystem.getAdminPrizes();
-if (!prizes.length) {
-var noP = el("div", "", "現在交換できる景品はありません");
-noP.style.cssText = "text-align:center; padding:24px; color:#94a3b8; font-size:13px; font-weight:800;";
-box.appendChild(noP);
-return;
-}
-prizes.forEach(function (pz) {
-var usedCnt = state.pt.prizeCounts[pz.id] || 0;
-var isSoldOut = (typeof pz.maxLimit === "number" && pz.maxLimit > 0 && usedCnt >= pz.maxLimit);
-var row = el("div", "");
-row.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:12px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:10px;";
-var info = el("div", "");
-var nm = el("div", "", pz.name + " ×" + pz.amount.toLocaleString());
-nm.style.cssText = "font-size:14px; font-weight:900; color:#f8fafc;";
-var costTxt = el("div", "", "必要チップ：" + pz.costChips.toLocaleString() + " 枚" + (pz.maxLimit ? ("（残り " + Math.max(0, pz.maxLimit - usedCnt) + "回）") : ""));
-costTxt.style.cssText = "font-size:12px; font-weight:800; color:#fde047; margin-top:3px;";
-info.append(nm, costTxt);
-var exBtn = Object.assign(el("button", "pull-btn pull-10"), { type: "button", disabled: isSoldOut });
-exBtn.style.cssText = "width:auto; min-width:86px; padding:8px 12px; font-size:13px;" + (isSoldOut ? "opacity:0.5;" : "");
-exBtn.textContent = isSoldOut ? "交換済み" : "交換する";
-exBtn.onclick = function () {
-if (state.pt.chips < pz.costChips) {
-showSimpleMessage("チップが足りません");
-return;
-}
-state.pt.chips -= pz.costChips;
-state.pt.prizeCounts[pz.id] = usedCnt + 1;
-if (pz.type === "ゴールド") state.gold += pz.amount;
-else if (pz.type === "お金") state.allowance += pz.amount;
-else if (pz.type === "チケット" && pz.itemId) {
-state.tickets[pz.itemId] = (state.tickets[pz.itemId] || 0) + pz.amount;
-}
-saveData(state);
-updateUI();
-renderPleasureTown();
-showSimpleMessage(pz.name + " を交換しました！");
-};
-row.append(info, exBtn);
-box.appendChild(row);
-});
-return;
-}
-// ===== 3. ポーカー本編画面 =====
-if (ptState.view === "poker") {
-var payWrap = el("div", "pt-paytable");
-PT_PAYTABLE_DISPLAY.forEach(function (ptItem) {
-var pRow = el("div", "pt-pay-row" + (ptState.winHandId === ptItem.id ? " hit" : ""));
-pRow.setAttribute("data-hand-id", ptItem.id);
-pRow.append(
-el("span", "", ptItem.name),
-el("span", "", "×" + ptItem.mult)
-);
-payWrap.appendChild(pRow);
-});
-box.appendChild(payWrap);
-var stageWrap = el("div", "poker-stage-wrap");
-stageWrap.id = "pokerStageWrap";
-var handGrid = el("div", "poker-hand-grid");
-handGrid.id = "pokerHandGrid";
-var flipTargets = [];
-for (var i = 0; i < 5; i++) {
-(function (idx) {
-var shouldAnimateIn = isInitialDeal || (Array.isArray(replacedIndices) && replacedIndices.indexOf(idx) !== -1);
-var startFlipped = !shouldAnimateIn;
-var animCls = shouldAnimateIn ? "deal-in" : "";
-var cObj = createPlayingCardElement(ptState.hand[idx], startFlipped, animCls, ptState.phase === "deal" && ptState.holds[idx]);
-cObj.slot.onclick = function () {
-if (ptState.busy || ptState.phase !== "deal") return;
-ptState.holds[idx] = !ptState.holds[idx];
-renderPleasureTown(false);
-};
-handGrid.appendChild(cObj.slot);
-if (shouldAnimateIn) {
-flipTargets.push(cObj.inner);
-}
-})(i);
-}
-stageWrap.appendChild(handGrid);
-box.appendChild(stageWrap);
-var bottomArea = el("div", "");
-bottomArea.id = "pokerBottomArea";
-box.appendChild(bottomArea);
-function renderPokerBottomControls() {
-bottomArea.innerHTML = "";
-if (ptState.phase === "deal") {
-var guide = el("div", "", "残したいカードをタップして「OK」を押してください");
-guide.style.cssText = "text-align:center; font-size:12.5px; color:#cbd5e1; font-weight:800; margin-bottom:10px;";
-var okBtn = Object.assign(el("button", "pull-btn pull-10", "OK"), { type: "button" });
-okBtn.style.width = "100%";
-okBtn.onclick = executePokerDraw;
-bottomArea.append(guide, okBtn);
-} else if (ptState.phase === "result") {
-var resPanel = el("div", "");
-resPanel.style.cssText = "text-align:center; background:#0f172a; border:1px solid #475569; border-radius:10px; padding:12px; margin-top:4px;";
-if (ptState.winAmount > 0) {
-var askTxt = el("div", "", "1回目のダブルアップに挑戦する？");
-askTxt.style.cssText = "font-size:15px; font-weight:900; color:#fde047; margin-bottom:10px;";
+    function updatePtImmersionState() {
+      var isPleasureVisible = document.getElementById("pleasurePageArea") && document.getElementById("pleasurePageArea").style.display !== "none";
+      var isInGame = isPleasureVisible && (ptState.view === "poker" || ptState.view === "du_play");
+      if (isInGame) {
+        document.body.classList.add("pt-immersion-mode");
+      } else {
+        document.body.classList.remove("pt-immersion-mode");
+      }
+    }
+
+    function renderPleasureTown(isInitialDeal, replacedIndices) {
+      ensurePtSaveFields();
+      updatePtImmersionState();
+      var box = document.getElementById("pleasureTownContainer");
+      if (!box) return;
+      box.style.textAlign = "left";
+      box.innerHTML = "";
+
+      var ptCfg = window.GachaSystem.getPleasureTownConfig();
+      var curJp = Number(ptCfg.currentJp || 10000);
+
+      var mainWrap = el("div", "pt-main-content");
+
+      // 上部共通ステータス（JACKPOT・所持チップ・累計獲得枚数）
+      var headCard = el("div", "pt-header-card");
+      var jpBanner = el("div", "pt-jp-banner");
+      var jpValDiv = el("div", "pt-jp-val", curJp.toLocaleString() + " チップ");
+      jpValDiv.id = "ptJpValueText";
+      jpBanner.append(
+        el("div", "pt-jp-label", "★ JACKPOT ★"),
+        jpValDiv
+      );
+      headCard.appendChild(jpBanner);
+
+      var statsRow = el("div", "pt-stats-row");
+      var chipBox = el("div", "pt-stat-box");
+      var chipLeft = el("div", "");
+      var cLbl = el("div", "", "所持チップ");
+      cLbl.style.cssText = "font-size:11px; color:#94a3b8; font-weight:800;";
+      var cVal = el("div", "", state.pt.chips.toLocaleString() + " 枚");
+      cVal.style.cssText = "font-size:15px; color:#fde047; font-weight:900;";
+      chipLeft.append(cLbl, cVal);
+
+      var plusBtn = Object.assign(el("button", "pt-chip-plus-btn", "＋"), { type: "button" });
+      plusBtn.onclick = openBuyChipPrompt;
+      chipBox.append(chipLeft, plusBtn);
+
+      var totalBox = el("div", "pt-stat-box");
+      var totInner = el("div", "");
+      var tLbl = el("div", "", "累計獲得枚数");
+      tLbl.style.cssText = "font-size:11px; color:#94a3b8; font-weight:800;";
+      var tVal = el("div", "", state.pt.totalWon.toLocaleString() + " 枚");
+      tVal.style.cssText = "font-size:15px; color:#38bdf8; font-weight:900;";
+      totInner.append(tLbl, tVal);
+      totalBox.appendChild(totInner);
+
+      statsRow.append(chipBox, totalBox);
+      headCard.appendChild(statsRow);
+      mainWrap.appendChild(headCard);
+
+      // ===== 1. トップ画面 =====
+      if (ptState.view === "top") {
+        var topBody = el("div", "");
+        topBody.style.cssText = "flex:1; display:flex; flex-direction:column; justify-content:center;";
+        [1, 5, 20].forEach(function (bNum) {
+          var btn = Object.assign(el("button", "pt-bet-btn"), { type: "button" });
+          var left = el("div", "");
+          var title = el("div", "", bNum + "ベットポーカー");
+          title.style.cssText = "font-size:16px; font-weight:900;";
+          var hs = state.pt.highScores[String(bNum)] || 0;
+          var sub = el("div", "", "ハイスコア：" + hs.toLocaleString() + " 枚");
+          sub.style.cssText = "font-size:12px; color:#fde047; font-weight:800; margin-top:2px;";
+          left.append(title, sub);
+
+          var right = el("div", "", "PLAY ▶");
+          right.style.cssText = "font-size:14px; font-weight:900; color:#93c5fd;";
+          btn.append(left, right);
+          btn.onclick = function () { startPokerGame(bNum); };
+          topBody.appendChild(btn);
+        });
+
+        var prizeBtn = Object.assign(el("button", "pt-prize-open-btn", "景品交換"), { type: "button" });
+        prizeBtn.onclick = function () {
+          ptState.view = "prize";
+          renderPleasureTown();
+        };
+        topBody.appendChild(prizeBtn);
+        mainWrap.appendChild(topBody);
+
+        var topFooter = el("div", "pt-bottom-left-bar");
+        box.append(mainWrap, topFooter);
+        return;
+      }
+
+      // ===== 2. 景品交換画面 =====
+      if (ptState.view === "prize") {
+        var prizeScroll = el("div", "");
+        prizeScroll.style.cssText = "flex:1; overflow-y:auto; padding-right:2px;";
+        var pTitle = el("div", "", "景品交換所");
+        pTitle.style.cssText = "font-size:15px; font-weight:900; color:#f8fafc; text-align:center; margin-bottom:8px;";
+        prizeScroll.appendChild(pTitle);
+
+        var prizes = window.GachaSystem.getAdminPrizes();
+        if (!prizes.length) {
+          var noP = el("div", "", "現在交換できる景品はありません");
+          noP.style.cssText = "text-align:center; padding:24px; color:#94a3b8; font-size:13px; font-weight:800;";
+          prizeScroll.appendChild(noP);
+        } else {
+          prizes.forEach(function (pz) {
+            var usedCnt = state.pt.prizeCounts[pz.id] || 0;
+            var isSoldOut = (typeof pz.maxLimit === "number" && pz.maxLimit > 0 && usedCnt >= pz.maxLimit);
+
+            var row = el("div", "");
+            row.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:10px 12px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:10px;";
+
+            var info = el("div", "");
+            var nm = el("div", "", pz.name + " ×" + pz.amount.toLocaleString());
+            nm.style.cssText = "font-size:13.5px; font-weight:900; color:#f8fafc;";
+            var costTxt = el("div", "", "必要チップ：" + pz.costChips.toLocaleString() + " 枚" + (pz.maxLimit ? ("（残り " + Math.max(0, pz.maxLimit - usedCnt) + "回）") : ""));
+            costTxt.style.cssText = "font-size:11.5px; font-weight:800; color:#fde047; margin-top:2px;";
+            info.append(nm, costTxt);
+
+            var exBtn = Object.assign(el("button", "pull-btn pull-10"), { type: "button", disabled: isSoldOut });
+            exBtn.style.cssText = "width:auto; min-width:82px; padding:7px 10px; font-size:12.5px;" + (isSoldOut ? "opacity:0.5;" : "");
+            exBtn.textContent = isSoldOut ? "交換済み" : "交換する";
+            exBtn.onclick = function () {
+              if (state.pt.chips < pz.costChips) {
+                showSimpleMessage("チップが足りません");
+                return;
+              }
+              state.pt.chips -= pz.costChips;
+              state.pt.prizeCounts[pz.id] = usedCnt + 1;
+              if (pz.type === "ゴールド") state.gold += pz.amount;
+              else if (pz.type === "お金") state.allowance += pz.amount;
+              else if (pz.type === "チケット" && pz.itemId) {
+                state.tickets[pz.itemId] = (state.tickets[pz.itemId] || 0) + pz.amount;
+              }
+              saveData(state);
+              updateUI();
+              renderPleasureTown();
+              showSimpleMessage(pz.name + " を交換しました！");
+            };
+
+            row.append(info, exBtn);
+            prizeScroll.appendChild(row);
+          });
+        }
+        mainWrap.appendChild(prizeScroll);
+
+        var prizeFooter = el("div", "pt-bottom-left-bar");
+        var backBtn = Object.assign(el("button", "box-back-btn", "戻る"), { type: "button" });
+        backBtn.onclick = function () { ptState.view = "top"; renderPleasureTown(); };
+        prizeFooter.appendChild(backBtn);
+        box.append(mainWrap, prizeFooter);
+        return;
+      }
+
+      // ===== 3. ポーカー本編画面 =====
+      if (ptState.view === "poker") {
+        var payWrap = el("div", "pt-paytable");
+        PT_PAYTABLE_DISPLAY.forEach(function (ptItem) {
+          var pRow = el("div", "pt-pay-row" + (ptState.winHandId === ptItem.id ? " hit" : ""));
+          pRow.setAttribute("data-hand-id", ptItem.id);
+          pRow.append(
+            el("span", "", ptItem.name),
+            el("span", "", "×" + ptItem.mult)
+          );
+          payWrap.appendChild(pRow);
+        });
+        mainWrap.appendChild(payWrap);
+
+        var stageWrap = el("div", "poker-stage-wrap");
+        stageWrap.id = "pokerStageWrap";
+        var handGrid = el("div", "poker-hand-grid");
+        handGrid.id = "pokerHandGrid";
+
+        var flipTargets = [];
+        for (var i = 0; i < 5; i++) {
+          (function (idx) {
+            var shouldAnimateIn = isInitialDeal || (Array.isArray(replacedIndices) && replacedIndices.indexOf(idx) !== -1);
+            var startFlipped = !shouldAnimateIn;
+            var animCls = shouldAnimateIn ? "deal-in" : "";
+            var cObj = createPlayingCardElement(ptState.hand[idx], startFlipped, animCls, ptState.phase === "deal" && ptState.holds[idx]);
+
+            cObj.slot.onclick = function () {
+              if (ptState.busy || ptState.phase !== "deal") return;
+              ptState.holds[idx] = !ptState.holds[idx];
+              renderPleasureTown(false);
+            };
+            handGrid.appendChild(cObj.slot);
+            if (shouldAnimateIn) {
+              flipTargets.push(cObj.inner);
+            }
+          })(i);
+        }
+        stageWrap.appendChild(handGrid);
+        mainWrap.appendChild(stageWrap);
+
+        var bottomArea = el("div", "pt-bottom-action-box");
+        bottomArea.id = "pokerBottomArea";
+        mainWrap.appendChild(bottomArea);
+
+        function renderPokerBottomControls() {
+          bottomArea.innerHTML = "";
+          if (ptState.phase === "deal") {
+            var guide = el("div", "", "残したいカードをタップして「OK」を押してください");
+            guide.style.cssText = "text-align:center; font-size:12px; color:#cbd5e1; font-weight:800; margin-bottom:8px;";
+            var okBtn = Object.assign(el("button", "pull-btn pull-10", "OK"), { type: "button" });
+            okBtn.style.width = "100%";
+            okBtn.onclick = executePokerDraw;
+            bottomArea.append(guide, okBtn);
+          } else if (ptState.phase === "result") {
+            var resPanel = el("div", "");
+            resPanel.style.cssText = "text-align:center; background:#0f172a; border:1px solid #475569; border-radius:10px; padding:10px;";
+            if (ptState.winAmount > 0) {
+              var askTxt = el("div", "", "1回目のダブルアップに挑戦する？");
+              askTxt.style.cssText = "font-size:14px; font-weight:900; color:#fde047; margin-bottom:8px;";
 var ynGrid = el("div", "du-choice-grid");
 var noBtn = Object.assign(el("button", "du-low-btn", "いいえ"), { type: "button" });
 noBtn.onclick = function () { finishPokerPayout(ptState.winAmount, false); };
@@ -4229,7 +4392,7 @@ ynGrid.append(noBtn, yesBtn);
 resPanel.append(askTxt, ynGrid);
 } else {
 var retryGuide = el("div", "", "スタートボタンから再挑戦できるよ");
-retryGuide.style.cssText = "font-size:13.5px; font-weight:900; color:#cbd5e1; margin-bottom:10px;";
+retryGuide.style.cssText = "font-size:13px; font-weight:900; color:#cbd5e1; margin-bottom:8px;";
 var startBtn = Object.assign(el("button", "pull-btn pull-10", "スタート"), { type: "button" });
 startBtn.style.width = "100%";
 startBtn.onclick = function () { startPokerGame(ptState.bet); };
@@ -4239,22 +4402,25 @@ bottomArea.appendChild(resPanel);
 }
 }
 if (isInitialDeal) {
+// 配られて着地してから一呼吸（450ms）おいて順番にめくれる
 flipTargets.forEach(function (inEl, k) {
 setTimeout(function () {
 inEl.classList.add("is-flipped");
-}, 130 + k * 45);
+}, 450 + k * 65);
 });
 setTimeout(function () {
 ptState.busy = false;
 renderPokerBottomControls();
-}, 130 + flipTargets.length * 45 + 120);
+}, 450 + flipTargets.length * 65 + 220);
 } else if (Array.isArray(replacedIndices)) {
+// 交換カードも着地してから一呼吸（450ms）おいてめくれる
 flipTargets.forEach(function (inEl, k) {
 setTimeout(function () {
 inEl.classList.add("is-flipped");
-}, 130 + k * 55);
+}, 450 + k * 70);
 });
-var totalFlipTime = 130 + flipTargets.length * 55 + 220;
+// めくれ終わったあとさらに一呼吸（550ms）おいてから結果テロップを流す
+var totalFlipTime = 450 + flipTargets.length * 70 + 550;
 setTimeout(function () {
 var evalRes = evaluatePokerHand(ptState.hand);
 var isLose = evalRes.mult <= 0;
@@ -4297,17 +4463,17 @@ ptState.view = "top";
 renderPleasureTown();
 };
 leftBar.appendChild(alwaysBackBtn);
-box.appendChild(leftBar);
+box.append(mainWrap, leftBar);
 return;
 }
-// ===== 4. ダブルアップ勝負画面（1画面完結） =====
+// ===== 4. ダブルアップ勝負画面（1画面完全固定） =====
 if (ptState.view === "du_play") {
 var lamps = el("div", "du-step-lamps");
 for (var s = 1; s <= 10; s++) {
 var cls = "du-lamp" + (s < ptState.duStep ? " done" : (s === ptState.duStep ? " current" : ""));
 lamps.appendChild(el("div", cls, String(s)));
 }
-box.appendChild(lamps);
+mainWrap.appendChild(lamps);
 var stage = el("div", "du-cards-stage");
 stage.id = "duCardsStage";
 var baseBox = el("div", "du-card-box");
@@ -4320,12 +4486,13 @@ var chalCardEl = createPlayingCardElement(ptState.duChallengerCard, isRightFlipp
 chalCardEl.inner.id = "duChallengerInner";
 chalBox.appendChild(chalCardEl.slot);
 stage.append(baseBox, chalBox);
-box.appendChild(stage);
+mainWrap.appendChild(stage);
+var duBottomWrap = el("div", "pt-bottom-action-box");
 var duBottom = el("div", "");
-duBottom.style.cssText = "text-align:center; background:#0f172a; border:1px solid #475569; border-radius:10px; padding:12px; margin-top:4px;";
+duBottom.style.cssText = "text-align:center; background:#0f172a; border:1px solid #475569; border-radius:10px; padding:10px;";
 if (ptState.duSubPhase === "choosing") {
 var qGuide = el("div", "", "親カードより「ひくい」か「たかい」を選ぼう！");
-qGuide.style.cssText = "font-size:13px; font-weight:900; color:#cbd5e1; margin-bottom:8px;";
+qGuide.style.cssText = "font-size:12.5px; font-weight:900; color:#cbd5e1; margin-bottom:6px;";
 var chGrid = el("div", "du-choice-grid");
 var lowBtn = Object.assign(el("button", "du-low-btn", "↓ ひくい"), { type: "button" });
 lowBtn.onclick = function () { judgeDoubleUp("low"); };
@@ -4335,7 +4502,7 @@ chGrid.append(lowBtn, highBtn);
 duBottom.append(qGuide, chGrid);
 } else if (ptState.duSubPhase === "ask_continue") {
 var contTxt = el("div", "", ptState.duStep + "回目のダブルアップに挑戦する？");
-contTxt.style.cssText = "font-size:15px; font-weight:900; color:#fde047; margin-bottom:10px;";
+contTxt.style.cssText = "font-size:14px; font-weight:900; color:#fde047; margin-bottom:8px;";
 var ynGrid2 = el("div", "du-choice-grid");
 var noBtn2 = Object.assign(el("button", "du-low-btn", "いいえ"), { type: "button" });
 noBtn2.onclick = function () { finishPokerPayout(ptState.winAmount, false); };
@@ -4345,13 +4512,14 @@ ynGrid2.append(noBtn2, yesBtn2);
 duBottom.append(contTxt, ynGrid2);
 } else if (ptState.duSubPhase === "ended") {
 var endMsg = el("div", "", ptState.duWonAll ? "10戦クリアおめでとう！！" : "スタートボタンから再挑戦できるよ");
-endMsg.style.cssText = "font-size:13.5px; font-weight:900; color:" + (ptState.duWonAll ? "#fde047" : "#cbd5e1") + "; margin-bottom:10px;";
+endMsg.style.cssText = "font-size:13px; font-weight:900; color:" + (ptState.duWonAll ? "#fde047" : "#cbd5e1") + "; margin-bottom:8px;";
 var restartBtn = Object.assign(el("button", "pull-btn pull-10", "スタート"), { type: "button" });
 restartBtn.style.width = "100%";
 restartBtn.onclick = function () { startPokerGame(ptState.bet); };
 duBottom.append(endMsg, restartBtn);
 }
-box.appendChild(duBottom);
+duBottomWrap.appendChild(duBottom);
+mainWrap.appendChild(duBottomWrap);
 // 左下の常設「戻る」ボタン
 var leftBarDu = el("div", "pt-bottom-left-bar");
 var alwaysBackDuBtn = Object.assign(el("button", "box-back-btn", "戻る"), { type: "button" });
@@ -4361,7 +4529,7 @@ ptState.view = "top";
 renderPleasureTown();
 };
 leftBarDu.appendChild(alwaysBackDuBtn);
-box.appendChild(leftBarDu);
+box.append(mainWrap, leftBarDu);
 }
 }
 window.GachaSystem = {
