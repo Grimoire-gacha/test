@@ -1008,7 +1008,7 @@
       cursor: pointer;
     }
 
-    /* 役配当表（左下から上・右下から上） */
+    /* 役配当表（左列を広く取り、右列を少し右へ寄せてロイヤルSFを1行に収める） */
     .pt-paytable {
       background: #0f172a;
       border: 1px solid #334155;
@@ -1016,18 +1016,23 @@
       padding: 6px 8px;
       margin-bottom: 6px;
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 3px 8px;
-      font-size: 11px;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 3px 6px;
+      font-size: 10.5px;
       font-weight: 800;
       flex-shrink: 0;
     }
     .pt-pay-row {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       color: #cbd5e1;
-      padding: 2px 5px;
+      padding: 2px 4px;
       border-radius: 4px;
+      white-space: nowrap;
+    }
+    .pt-pay-row:nth-child(even) {
+      padding-left: 14px;
     }
     .pt-pay-row.hit {
       background: #b45309;
