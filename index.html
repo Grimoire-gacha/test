@@ -1108,8 +1108,8 @@
     }
     @keyframes ptSlideRightToLeft {
       0% { transform: translateX(100%); opacity: 1; }
-      25% { transform: translateX(0%); opacity: 1; }
-      75% { transform: translateX(0%); opacity: 1; }
+      36% { transform: translateX(0%); opacity: 1; }
+      56% { transform: translateX(0%); opacity: 1; }
       100% { transform: translateX(-100%); opacity: 0; }
     }
 
@@ -3337,15 +3337,16 @@ toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
     var _thumbActiveCount = 0;
 
     function processNextThumbJob() {
-      if (_thumbActiveCount >= 4 || _thumbQueue.length === 0) return;
+      if (_thumbActiveCount >= 6 || _thumbQueue.length === 0) return;
       var job = _thumbQueue.shift();
-      if (!job.imgEl || !document.body.contains(job.imgEl)) {
+      if (!job || !job.imgEl) {
         processNextThumbJob();
         return;
       }
       _thumbActiveCount += 1;
 
       var idx = 0;
+
       var loader = new Image();
       loader.decoding = "async";
 
