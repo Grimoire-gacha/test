@@ -669,6 +669,8 @@
       border-radius: 8px;
       overflow: hidden;
       border: 1px solid #334155;
+      content-visibility: auto;
+      contain-intrinsic-size: 90px 120px;
     }
     .card-thumb-cell img {
       width: 100%;
@@ -682,20 +684,32 @@
       position: absolute;
       top: 2px;
       right: 2px;
-      width: 22px;
-      height: 22px;
+      width: 28px;
+      height: 28px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle, #ff7eb3 0%, #ff2a7a 100%);
-      clip-path: path("M11 20.2C11 20.2 1.5 13.8 1.5 7.2C1.5 4.1 3.9 1.8 6.8 1.8C8.6 1.8 10.2 2.7 11 4.1C11.8 2.7 13.4 1.8 15.2 1.8C18.1 1.8 20.5 4.1 20.5 7.2C20.5 13.8 11 20.2 11 20.2Z");
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 900;
-      text-shadow: 0 1px 2px #880e4f, 0 0 3px #880e4f;
       z-index: 3;
       pointer-events: none;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
     }
+    .limit-heart-badge svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .limit-heart-badge span {
+      position: relative;
+      z-index: 2;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+      margin-top: -1px;
+      text-shadow: 0 1px 2px #880e4f, 0 0 3px #880e4f;
+    }
+
     .pagination-bar {
       display: flex;
       flex-wrap: wrap;
@@ -3318,18 +3332,76 @@ toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
       ];
     }
 
-    function setImgWithFallback(imgEl, candidates) {
+    var _thumbDataUrlCache = {};
+    var _thumbQueue = [];
+    var _thumbActiveCount = 0;
+
+    function processNextThumbJob() {
+      if (_thumbActiveCount >= 4 || _thumbQueue.length === 0) return;
+      var job = _thumbQueue.shift();
+      if (!job.imgEl || !document.body.contains(job.imgEl)) {
+        processNextThumbJob();
+        return;
+      }
+      _thumbActiveCount += 1;
+
       var idx = 0;
-      imgEl.onerror = function () {
-        idx += 1;
-        if (idx < candidates.length) {
-          imgEl.src = candidates[idx];
-        } else {
-          imgEl.onerror = null;
-          imgEl.style.visibility = "hidden";
+      var loader = new Image();
+      loader.decoding = "async";
+
+      function tryLoadCandidate() {
+        if (idx >= job.candidates.length) {
+          job.imgEl.style.visibility = "hidden";
+          _thumbActiveCount -= 1;
+          processNextThumbJob();
+          return;
         }
-      };
-      imgEl.src = candidates[0];
+        var url = job.candidates[idx];
+        if (_thumbDataUrlCache[url]) {
+          job.imgEl.src = _thumbDataUrlCache[url];
+          _thumbActiveCount -= 1;
+          processNextThumbJob();
+          return;
+        }
+        loader.onload = function () {
+          try {
+            var targetW = 150;
+            var ratio = loader.naturalHeight / (loader.naturalWidth || 1);
+            var targetH = Math.max(1, Math.round(targetW * ratio));
+            var canvas = document.createElement("canvas");
+            canvas.width = targetW;
+            canvas.height = targetH;
+            var ctx = canvas.getContext("2d");
+            ctx.drawImage(loader, 0, 0, targetW, targetH);
+            var smallUrl = canvas.toDataURL("image/jpeg", 0.72);
+            _thumbDataUrlCache[url] = smallUrl;
+            job.imgEl.src = smallUrl;
+          } catch (e) {
+            _thumbDataUrlCache[url] = url;
+            job.imgEl.src = url;
+          }
+          _thumbActiveCount -= 1;
+          processNextThumbJob();
+        };
+        loader.onerror = function () {
+          idx += 1;
+          tryLoadCandidate();
+        };
+        loader.src = url;
+      }
+
+      tryLoadCandidate();
+    }
+
+    function setImgWithFallback(imgEl, candidates) {
+      imgEl.decoding = "async";
+      var firstUrl = candidates[0];
+      if (_thumbDataUrlCache[firstUrl]) {
+        imgEl.src = _thumbDataUrlCache[firstUrl];
+        return;
+      }
+      _thumbQueue.push({ imgEl: imgEl, candidates: candidates });
+      processNextThumbJob();
     }
 
     function expandOwnedUnits(cardMeta, totalOwnedCount) {
@@ -3546,32 +3618,35 @@ filtered.sort(function (a, b) { return b.obtainedIdx - a.obtainedIdx; });
 } else {
 filtered.sort(function (a, b) { return a.order - b.order; });
 }
-var perPage = 400;
-var totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
-if (studentCurrentPage > totalPages) studentCurrentPage = totalPages;
-if (studentCurrentPage < 1) studentCurrentPage = 1;
-var startIdx = (studentCurrentPage - 1) * perPage;
-var pageSlice = filtered.slice(startIdx, startIdx + perPage);
-grid.innerHTML = "";
-if (pageSlice.length === 0) {
-var emptyMsg = el("div", "", "該当する生徒がいません");
-emptyMsg.style.cssText = "grid-column:1/-1; text-align:center; padding:30px 10px; color:#94a3b8; font-size:13px; font-weight:800;";
-grid.appendChild(emptyMsg);
-} else {
-pageSlice.forEach(function (item) {
-var cell = el("div", "card-thumb-cell" + (item.unlocked ? "" : " unowned"));
-var img = document.createElement("img");
-img.loading = "lazy";
-img.alt = item.name;
-var candidates = item.isAwakened
-? buildPlusImageCandidates(item.name, item.branchType)
-: buildNormalImageCandidates(item.name);
-setImgWithFallback(img, candidates);
-cell.appendChild(img);
-if (currentStudentSubView === "owned" && item.limitBreak > 0) {
-var heartBadge = el("div", "limit-heart-badge", String(item.limitBreak));
-cell.appendChild(heartBadge);
-}
+      var perPage = 300;
+      var totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+      if (studentCurrentPage > totalPages) studentCurrentPage = totalPages;
+      if (studentCurrentPage < 1) studentCurrentPage = 1;
+
+      var startIdx = (studentCurrentPage - 1) * perPage;
+      var pageSlice = filtered.slice(startIdx, startIdx + perPage);
+
+      grid.innerHTML = "";
+      if (pageSlice.length === 0) {
+        var emptyMsg = el("div", "", "該当する生徒がいません");
+        emptyMsg.style.cssText = "grid-column:1/-1; text-align:center; padding:30px 10px; color:#94a3b8; font-size:13px; font-weight:800;";
+        grid.appendChild(emptyMsg);
+      } else {
+        pageSlice.forEach(function (item) {
+          var cell = el("div", "card-thumb-cell" + (item.unlocked ? "" : " unowned"));
+          var img = document.createElement("img");
+          img.alt = item.name;
+          var candidates = item.isAwakened
+            ? buildPlusImageCandidates(item.name, item.branchType)
+            : buildNormalImageCandidates(item.name);
+          setImgWithFallback(img, candidates);
+          cell.appendChild(img);
+
+          if (currentStudentSubView === "owned" && item.limitBreak > 0) {
+            var heartBadge = el("div", "limit-heart-badge");
+            heartBadge.innerHTML = '<svg viewBox="0 0 28 28"><defs><linearGradient id="hbGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#ff85b3"/><stop offset="100%" stop-color="#ff1e70"/></linearGradient></defs><path d="M14 25.2C14 25.2 2.2 17.5 2.2 9.4C2.2 5.5 5.2 2.6 8.8 2.6C11.0 2.6 13.0 3.7 14 5.4C15.0 3.7 17.0 2.6 19.2 2.6C22.8 2.6 25.8 5.5 25.8 9.4C25.8 17.5 14 25.2 14 25.2Z" fill="url(#hbGrad)" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/></svg><span>' + String(item.limitBreak) + '</span>';
+            cell.appendChild(heartBadge);
+          }
 grid.appendChild(cell);
 });
 }
