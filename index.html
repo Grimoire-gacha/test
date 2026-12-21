@@ -2790,7 +2790,7 @@ var isReal = state.mode === "real";
 var modeFiltered = allActive.filter(function (g) {
 if (g.targetMode === "リアル" && !isReal) return false;
 if (g.targetMode === "シミュ" && isReal) return false;
-   var pulledTimes = state.gachaCounts[g.id] || 0;
+var pulledTimes = getPulledCountForGacha(g);
    if (isReal && typeof g.maxLimit === "number" && g.maxLimit > 0 && pulledTimes >= g.maxLimit && !g.keepAfterLimit) {
      return false;
    }
@@ -2868,7 +2868,7 @@ container.appendChild(emptyBox);
 return;
 }
 finalList.forEach(function (g) {
-var pulledTimes = state.gachaCounts[g.id] || 0;
+var pulledTimes = getPulledCountForGacha(g);
 var ownedTickets = g.ticketName ? (state.tickets[g.ticketName] || 0) : 0;
 var box = el("section", "box dynamic-gacha-box");
         var head = el("div", "dynamic-gacha-header");
