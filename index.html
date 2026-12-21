@@ -3310,16 +3310,22 @@ toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
       if (branchSuffix === "A" || branchSuffix === "B") {
         var sHalf = "(" + branchSuffix + ")";
         var sFull = "（" + branchSuffix + "）";
+        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + sHalf + ".jpg"));
+        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + sHalf + ".jpg"));
+        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + sFull + ".jpg"));
+        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + sFull + ".jpg"));
         list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sHalf + ".jpg"));
         list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + sHalf + ".jpg"));
         list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sFull + ".jpg"));
         list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + sFull + ".jpg"));
       } else {
+        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + ".jpg"));
+        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + ".jpg"));
         list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + ".jpg"));
         list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + ".jpg"));
       }
+      list.push("./jpg_cards_thumb/" + encodeURIComponent(nfc + ".jpg"));
       list.push("./jpg_cards/" + encodeURIComponent(nfd + ".jpg"));
-      list.push("./jpg_cards/" + encodeURIComponent(nfc + ".jpg"));
       return list;
     }
 
@@ -3327,82 +3333,27 @@ toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
       var nfc = String(cardName || "").normalize("NFC").trim();
       var nfd = String(cardName || "").normalize("NFD").trim();
       return [
+        "./jpg_cards_thumb/" + encodeURIComponent(nfc + ".jpg"),
+        "./jpg_cards_thumb/" + encodeURIComponent(nfd + ".jpg"),
         "./jpg_cards/" + encodeURIComponent(nfd + ".jpg"),
         "./jpg_cards/" + encodeURIComponent(nfc + ".jpg")
       ];
     }
 
-    var _thumbDataUrlCache = {};
-    var _thumbQueue = [];
-    var _thumbActiveCount = 0;
-
-    function processNextThumbJob() {
-      if (_thumbActiveCount >= 6 || _thumbQueue.length === 0) return;
-      var job = _thumbQueue.shift();
-      if (!job || !job.imgEl) {
-        processNextThumbJob();
-        return;
-      }
-      _thumbActiveCount += 1;
-
-      var idx = 0;
-
-      var loader = new Image();
-      loader.decoding = "async";
-
-      function tryLoadCandidate() {
-        if (idx >= job.candidates.length) {
-          job.imgEl.style.visibility = "hidden";
-          _thumbActiveCount -= 1;
-          processNextThumbJob();
-          return;
-        }
-        var url = job.candidates[idx];
-        if (_thumbDataUrlCache[url]) {
-          job.imgEl.src = _thumbDataUrlCache[url];
-          _thumbActiveCount -= 1;
-          processNextThumbJob();
-          return;
-        }
-        loader.onload = function () {
-          try {
-            var targetW = 150;
-            var ratio = loader.naturalHeight / (loader.naturalWidth || 1);
-            var targetH = Math.max(1, Math.round(targetW * ratio));
-            var canvas = document.createElement("canvas");
-            canvas.width = targetW;
-            canvas.height = targetH;
-            var ctx = canvas.getContext("2d");
-            ctx.drawImage(loader, 0, 0, targetW, targetH);
-            var smallUrl = canvas.toDataURL("image/jpeg", 0.72);
-            _thumbDataUrlCache[url] = smallUrl;
-            job.imgEl.src = smallUrl;
-          } catch (e) {
-            _thumbDataUrlCache[url] = url;
-            job.imgEl.src = url;
-          }
-          _thumbActiveCount -= 1;
-          processNextThumbJob();
-        };
-        loader.onerror = function () {
-          idx += 1;
-          tryLoadCandidate();
-        };
-        loader.src = url;
-      }
-
-      tryLoadCandidate();
-    }
-
     function setImgWithFallback(imgEl, candidates) {
+      var idx = 0;
+      imgEl.loading = "lazy";
       imgEl.decoding = "async";
-      var firstUrl = candidates[0];
-      if (_thumbDataUrlCache[firstUrl]) {
-        imgEl.src = _thumbDataUrlCache[firstUrl];
-        return;
-      }
-      _thumbQueue.push({ imgEl: imgEl, candidates: candidates });
-      processNextThumbJob();
+      imgEl.onerror = function () {
+        idx += 1;
+        if (idx < candidates.length) {
+          imgEl.src = candidates[idx];
+        } else {
+          imgEl.onerror = null;
+          imgEl.style.visibility = "hidden";
+        }
+      };
+      imgEl.src = candidates[0];
     }
 
     function expandOwnedUnits(cardMeta, totalOwnedCount) {
