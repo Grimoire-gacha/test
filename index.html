@@ -4433,134 +4433,150 @@ return { id: "", name: "ノーペア", mult: 0 };
             if (ptState.winAmount > 0) {
               var askTxt = el("div", "", "1回目のダブルアップに挑戦する？");
               askTxt.style.cssText = "font-size:14px; font-weight:900; color:#fde047; margin-bottom:8px;";
-var ynGrid = el("div", "du-choice-grid");
-var noBtn = Object.assign(el("button", "du-low-btn", "いいえ"), { type: "button" });
-noBtn.onclick = function () { finishPokerPayout(ptState.winAmount, false); };
-var yesBtn = Object.assign(el("button", "du-high-btn", "はい"), { type: "button" });
-yesBtn.onclick = beginDoubleUpPhase;
-ynGrid.append(noBtn, yesBtn);
-resPanel.append(askTxt, ynGrid);
-} else {
-var retryGuide = el("div", "", "スタートボタンから再挑戦できるよ");
-retryGuide.style.cssText = "font-size:13px; font-weight:900; color:#cbd5e1; margin-bottom:8px;";
-var startBtn = Object.assign(el("button", "pull-btn pull-10", "スタート"), { type: "button" });
-startBtn.style.width = "100%";
-startBtn.onclick = function () { startPokerGame(ptState.bet); };
-resPanel.append(retryGuide, startBtn);
-}
-bottomArea.appendChild(resPanel);
-}
-}
-if (isInitialDeal) {
-// 配られて着地してから一呼吸（450ms）おいて順番にめくれる
-flipTargets.forEach(function (inEl, k) {
-setTimeout(function () {
-inEl.classList.add("is-flipped");
-}, 450 + k * 65);
-});
-setTimeout(function () {
-ptState.busy = false;
-renderPokerBottomControls();
-}, 450 + flipTargets.length * 65 + 220);
-} else if (Array.isArray(replacedIndices)) {
-// 交換カードも着地してから一呼吸（450ms）おいてめくれる
-flipTargets.forEach(function (inEl, k) {
-setTimeout(function () {
-inEl.classList.add("is-flipped");
-}, 450 + k * 70);
-});
-// めくれ終わったあとさらに一呼吸（550ms）おいてから結果テロップを流す
-var totalFlipTime = 450 + flipTargets.length * 70 + 550;
-setTimeout(function () {
-var evalRes = evaluatePokerHand(ptState.hand);
-var isLose = evalRes.mult <= 0;
-if (!isLose) {
-var baseWin = ptState.bet * evalRes.mult;
-if (evalRes.id === "rsf") {
-var jpNow = Number((window.GachaSystem.getPleasureTownConfig().currentJp) || 10000);
-baseWin += jpNow;
-syncJpToServer("jp_win", 0);
-}
-ptState.winAmount = baseWin;
-ptState.winHandId = evalRes.id;
-ptState.winHandName = evalRes.name;
-var hitRow = payWrap.querySelector('[data-hand-id="' + evalRes.id + '"]');
-if (hitRow) hitRow.classList.add("hit");
-} else {
-ptState.winAmount = 0;
-ptState.winHandId = "";
-ptState.winHandName = evalRes.name;
-var rate = Number((window.GachaSystem.getPleasureTownConfig().addRate) || 50);
-var jpAdd = Math.ceil(ptState.bet * (rate / 100));
-syncJpToServer("jp_add", jpAdd);
-}
-showPtMarqueeText(stageWrap, evalRes.name, isLose, function () {
-ptState.phase = "result";
-ptState.busy = false;
-renderPokerBottomControls();
-});
-}, totalFlipTime);
-} else {
-ptState.busy = false;
-renderPokerBottomControls();
-}
-// 左下の常設「戻る」ボタン
-var leftBar = el("div", "pt-bottom-left-bar");
-var alwaysBackBtn = Object.assign(el("button", "box-back-btn", "戻る"), { type: "button" });
-alwaysBackBtn.onclick = function () {
-ptState.busy = false;
-ptState.view = "top";
-renderPleasureTown();
-};
-leftBar.appendChild(alwaysBackBtn);
-box.append(mainWrap, leftBar);
-return;
-}
-// ===== 4. ダブルアップ勝負画面（1画面完全固定） =====
-if (ptState.view === "du_play") {
-var lamps = el("div", "du-step-lamps");
-for (var s = 1; s <= 10; s++) {
-var cls = "du-lamp" + (s < ptState.duStep ? " done" : (s === ptState.duStep ? " current" : ""));
-lamps.appendChild(el("div", cls, String(s)));
-}
-mainWrap.appendChild(lamps);
-var stage = el("div", "du-cards-stage");
-stage.id = "duCardsStage";
-var baseBox = el("div", "du-card-box");
-var baseCardEl = createPlayingCardElement(ptState.duBaseCard, true, "", false);
-baseBox.appendChild(baseCardEl.slot);
-var chalBox = el("div", "du-card-box");
-var isRightFlipped = (ptState.duSubPhase === "ask_continue" || ptState.duSubPhase === "ended");
-var chalAnim = isInitialDeal ? "deal-in" : "";
-var chalCardEl = createPlayingCardElement(ptState.duChallengerCard, isRightFlipped, chalAnim, false);
-chalCardEl.inner.id = "duChallengerInner";
-chalBox.appendChild(chalCardEl.slot);
-stage.append(baseBox, chalBox);
-mainWrap.appendChild(stage);
-var duBottomWrap = el("div", "pt-bottom-action-box");
-var duBottom = el("div", "");
-duBottom.style.cssText = "text-align:center; background:#0f172a; border:1px solid #475569; border-radius:10px; padding:10px;";
-if (ptState.duSubPhase === "choosing") {
-var qGuide = el("div", "", "親カードより「ひくい」か「たかい」を選ぼう！");
-qGuide.style.cssText = "font-size:12.5px; font-weight:900; color:#cbd5e1; margin-bottom:6px;";
-var chGrid = el("div", "du-choice-grid");
-var lowBtn = Object.assign(el("button", "du-low-btn", "↓ ひくい"), { type: "button" });
-lowBtn.onclick = function () { judgeDoubleUp("low"); };
-var highBtn = Object.assign(el("button", "du-high-btn", "↑ たかい"), { type: "button" });
-highBtn.onclick = function () { judgeDoubleUp("high"); };
-chGrid.append(lowBtn, highBtn);
-duBottom.append(qGuide, chGrid);
-} else if (ptState.duSubPhase === "ask_continue") {
-var contTxt = el("div", "", ptState.duStep + "回目のダブルアップに挑戦する？");
-contTxt.style.cssText = "font-size:14px; font-weight:900; color:#fde047; margin-bottom:8px;";
-var ynGrid2 = el("div", "du-choice-grid");
-var noBtn2 = Object.assign(el("button", "du-low-btn", "いいえ"), { type: "button" });
-noBtn2.onclick = function () { finishPokerPayout(ptState.winAmount, false); };
-var yesBtn2 = Object.assign(el("button", "du-high-btn", "はい"), { type: "button" });
-yesBtn2.onclick = advanceNextDoubleUpCard;
-ynGrid2.append(noBtn2, yesBtn2);
-duBottom.append(contTxt, ynGrid2);
-} else if (ptState.duSubPhase === "ended") {
+              var ynGrid = el("div", "du-choice-grid");
+              var noBtn = Object.assign(el("button", "du-low-btn", "いいえ"), { type: "button" });
+              noBtn.onclick = function () { finishPokerPayout(ptState.winAmount, false); };
+              var yesBtn = Object.assign(el("button", "du-high-btn", "はい"), { type: "button" });
+              yesBtn.onclick = beginDoubleUpPhase;
+              ynGrid.append(noBtn, yesBtn);
+              resPanel.append(askTxt, ynGrid);
+            } else {
+              var retryGuide = el("div", "", "スタートボタンから再挑戦できるよ");
+              retryGuide.style.cssText = "font-size:13px; font-weight:900; color:#cbd5e1; margin-bottom:8px;";
+              var startBtn = Object.assign(el("button", "pull-btn pull-10", "スタート"), { type: "button" });
+              startBtn.style.width = "100%";
+              startBtn.onclick = function () { startPokerGame(ptState.bet); };
+              resPanel.append(retryGuide, startBtn);
+            }
+            bottomArea.appendChild(resPanel);
+          }
+        }
+
+        // 左下の常設「戻る」ボタン ＋ 右下の「ベット」現在値表示
+        var leftBar = el("div", "pt-bottom-left-bar");
+        leftBar.style.justifyContent = "space-between";
+        var alwaysBackBtn = Object.assign(el("button", "box-back-btn", "戻る"), { type: "button" });
+        alwaysBackBtn.onclick = function () {
+          ptState.busy = false;
+          ptState.view = "top";
+          renderPleasureTown();
+        };
+        var initialDisplayBet = (ptState.phase === "result") ? ptState.winAmount : ptState.bet;
+        var betDisplayBadge = el("div", "", "ベット：" + initialDisplayBet.toLocaleString() + " 枚");
+        betDisplayBadge.id = "ptCurrentBetDisplay";
+        betDisplayBadge.style.cssText = "background:#0f172a; border:1.5px solid #f59e0b; color:#fde047; border-radius:8px; padding:4px 12px; font-size:14px; font-weight:900;";
+        leftBar.append(alwaysBackBtn, betDisplayBadge);
+
+        if (isInitialDeal) {
+          flipTargets.forEach(function (inEl, k) {
+            setTimeout(function () {
+              inEl.classList.add("is-flipped");
+            }, 450 + k * 65);
+          });
+          setTimeout(function () {
+            ptState.busy = false;
+            renderPokerBottomControls();
+          }, 450 + flipTargets.length * 65 + 220);
+        } else if (Array.isArray(replacedIndices)) {
+          flipTargets.forEach(function (inEl, k) {
+            setTimeout(function () {
+              inEl.classList.add("is-flipped");
+            }, 450 + k * 70);
+          });
+          var totalFlipTime = 450 + flipTargets.length * 70 + 550;
+          setTimeout(function () {
+            var evalRes = evaluatePokerHand(ptState.hand);
+            var isLose = evalRes.mult <= 0;
+            if (!isLose) {
+              var baseWin = ptState.bet * evalRes.mult;
+              if (evalRes.id === "rsf") {
+                var jpNow = Number((window.GachaSystem.getPleasureTownConfig().currentJp) || 10000);
+                baseWin += jpNow;
+                syncJpToServer("jp_win", 0);
+              }
+              ptState.winAmount = baseWin;
+              ptState.winHandId = evalRes.id;
+              ptState.winHandName = evalRes.name;
+              var hitRow = payWrap.querySelector('[data-hand-id="' + evalRes.id + '"]');
+              if (hitRow) hitRow.classList.add("hit");
+            } else {
+              ptState.winAmount = 0;
+              ptState.winHandId = "";
+              ptState.winHandName = evalRes.name;
+              var rate = Number((window.GachaSystem.getPleasureTownConfig().addRate) || 50);
+              var jpAdd = Math.ceil(ptState.bet * (rate / 100));
+              syncJpToServer("jp_add", jpAdd);
+            }
+
+            var betNode = document.getElementById("ptCurrentBetDisplay");
+            if (betNode) betNode.textContent = "ベット：" + ptState.winAmount.toLocaleString() + " 枚";
+
+            showPtMarqueeText(stageWrap, evalRes.name, isLose, function () {
+              ptState.phase = "result";
+              ptState.busy = false;
+              renderPokerBottomControls();
+            });
+          }, totalFlipTime);
+        } else {
+          ptState.busy = false;
+          renderPokerBottomControls();
+        }
+
+        box.append(mainWrap, leftBar);
+        return;
+      }
+
+      // ===== 4. ダブルアップ勝負画面（1画面完全固定） =====
+      if (ptState.view === "du_play") {
+        var lamps = el("div", "du-step-lamps");
+        for (var s = 1; s <= 10; s++) {
+          var cls = "du-lamp" + (s < ptState.duStep ? " done" : (s === ptState.duStep ? " current" : ""));
+          lamps.appendChild(el("div", cls, String(s)));
+        }
+        mainWrap.appendChild(lamps);
+
+        var stage = el("div", "du-cards-stage");
+        stage.id = "duCardsStage";
+
+        var baseBox = el("div", "du-card-box");
+        var baseCardEl = createPlayingCardElement(ptState.duBaseCard, true, "", false);
+        baseBox.appendChild(baseCardEl.slot);
+
+        var chalBox = el("div", "du-card-box");
+        var isRightFlipped = (ptState.duSubPhase === "ask_continue" || ptState.duSubPhase === "ended");
+        var chalAnim = isInitialDeal ? "deal-in" : "";
+        var chalCardEl = createPlayingCardElement(ptState.duChallengerCard, isRightFlipped, chalAnim, false);
+        chalCardEl.inner.id = "duChallengerInner";
+        chalBox.appendChild(chalCardEl.slot);
+
+        stage.append(baseBox, chalBox);
+        mainWrap.appendChild(stage);
+
+        var duBottomWrap = el("div", "pt-bottom-action-box");
+        var duBottom = el("div", "");
+        duBottom.style.cssText = "text-align:center; background:#0f172a; border:1px solid #475569; border-radius:10px; padding:10px;";
+
+        if (ptState.duSubPhase === "choosing") {
+          var qGuide = el("div", "", "親カードより「ひくい」か「たかい」を選ぼう！");
+          qGuide.style.cssText = "font-size:12.5px; font-weight:900; color:#cbd5e1; margin-bottom:6px;";
+          var chGrid = el("div", "du-choice-grid");
+          var lowBtn = Object.assign(el("button", "du-low-btn", "↓ ひくい"), { type: "button" });
+          lowBtn.onclick = function () { judgeDoubleUp("low"); };
+          var highBtn = Object.assign(el("button", "du-high-btn", "↑ たかい"), { type: "button" });
+          highBtn.onclick = function () { judgeDoubleUp("high"); };
+          chGrid.append(lowBtn, highBtn);
+          duBottom.append(qGuide, chGrid);
+        } else if (ptState.duSubPhase === "ask_continue") {
+          var contTxt = el("div", "", ptState.duStep + "回目のダブルアップに挑戦する？");
+          contTxt.style.cssText = "font-size:14px; font-weight:900; color:#fde047; margin-bottom:8px;";
+          var ynGrid2 = el("div", "du-choice-grid");
+          var noBtn2 = Object.assign(el("button", "du-low-btn", "いいえ"), { type: "button" });
+          noBtn2.onclick = function () { finishPokerPayout(ptState.winAmount, false); };
+          var yesBtn2 = Object.assign(el("button", "du-high-btn", "はい"), { type: "button" });
+          yesBtn2.onclick = advanceNextDoubleUpCard;
+          ynGrid2.append(noBtn2, yesBtn2);
+          duBottom.append(contTxt, ynGrid2);
+        } else if (ptState.duSubPhase === "ended") {
 var endMsg = el("div", "", ptState.duWonAll ? "10戦クリアおめでとう！！" : "スタートボタンから再挑戦できるよ");
 endMsg.style.cssText = "font-size:13px; font-weight:900; color:" + (ptState.duWonAll ? "#fde047" : "#cbd5e1") + "; margin-bottom:8px;";
 var restartBtn = Object.assign(el("button", "pull-btn pull-10", "スタート"), { type: "button" });
@@ -4570,15 +4586,19 @@ duBottom.append(endMsg, restartBtn);
 }
 duBottomWrap.appendChild(duBottom);
 mainWrap.appendChild(duBottomWrap);
-// 左下の常設「戻る」ボタン
+// 左下の常設「戻る」ボタン ＋ 右下の倍々「ベット」表示
 var leftBarDu = el("div", "pt-bottom-left-bar");
+leftBarDu.style.justifyContent = "space-between";
 var alwaysBackDuBtn = Object.assign(el("button", "box-back-btn", "戻る"), { type: "button" });
 alwaysBackDuBtn.onclick = function () {
 ptState.busy = false;
 ptState.view = "top";
 renderPleasureTown();
 };
-leftBarDu.appendChild(alwaysBackDuBtn);
+var duBetBadge = el("div", "", "ベット：" + ptState.winAmount.toLocaleString() + " 枚");
+duBetBadge.id = "ptCurrentBetDisplay";
+duBetBadge.style.cssText = "background:#0f172a; border:1.5px solid #f59e0b; color:#fde047; border-radius:8px; padding:4px 12px; font-size:14px; font-weight:900;";
+leftBarDu.append(alwaysBackDuBtn, duBetBadge);
 box.append(mainWrap, leftBarDu);
 }
 }
