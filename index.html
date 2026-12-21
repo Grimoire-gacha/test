@@ -3405,7 +3405,13 @@ toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
           imgEl.src = candidates[idx];
         } else {
           imgEl.onerror = null;
-          imgEl.style.visibility = "hidden";
+          imgEl.style.display = "none";
+          if (imgEl.parentNode) {
+            var errLabel = document.createElement("div");
+            errLabel.textContent = imgEl.alt || "画像なし";
+            errLabel.style.cssText = "padding:26px 4px 18px; font-size:10px; font-weight:800; color:#fca5a5; text-align:center; word-break:break-all; line-height:1.25;";
+            imgEl.parentNode.appendChild(errLabel);
+          }
         }
       };
       imgEl.src = candidates[0];
