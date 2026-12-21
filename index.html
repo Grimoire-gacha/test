@@ -2888,49 +2888,56 @@ box.appendChild(gBoxPanel);
 container.appendChild(box);
 });
 }
-function loadAdminConfig() {
-if (typeof ADMIN_GAS_URL === "undefined" || !ADMIN_GAS_URL) return;
-fetch(ADMIN_GAS_URL + "?t=" + Date.now(), { cache: "no-store" })
-.then(function (res) { return res.json(); })
-.then(function (data) {
-if (data && data.ok) {
-adminData.gachas = Array.isArray(data.gachas) ? data.gachas : [];
-adminData.gifts = Array.isArray(data.gifts) ? data.gifts : [];
-adminData.boxes = Array.isArray(data.boxes) ? data.boxes : [];
-try { localStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify(adminData)); } catch (e) {}
-renderDynamicBanners();
-checkAutoGifts();
-}
-})
-.catch(function () {
-if (!adminData.gachas.length) {
-adminData.gachas = [{
-id: "fallback_normal",
-tabCategory: "レア",
-subTab: "通常",
-targetMode: "両方",
-showCond: "常時",
-title: "ノーマルガチャ",
-pullCount: 10,
-ssrRate: 0.9,
-srRate: 2,
-rRate: 97.1,
-specialPullNums: "10",
-g10SsrRate: 0.9,
-g10SrRate: 99.1,
-g10RRate: 0,
-costGold: 3000,
-desc: "SSR0.9% SR2% R97.1%\n10連目SR以上確定"
-}];
-renderDynamicBanners();
-}
-});
-}
-document.addEventListener("visibilitychange", function () {
-if (document.visibilityState === "visible") {
-loadAdminConfig();
-}
-});
+    function loadAdminConfig() {
+      if (typeof ADMIN_GAS_URL === "undefined" || !ADMIN_GAS_URL) return;
+      fetch(ADMIN_GAS_URL + "?t=" + Date.now(), { cache: "no-store" })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data && data.ok) {
+            adminData.gachas = Array.isArray(data.gachas) ? data.gachas : [];
+            adminData.gifts = Array.isArray(data.gifts) ? data.gifts : [];
+            adminData.boxes = Array.isArray(data.boxes) ? data.boxes : [];
+            adminData.cards = Array.isArray(data.cards) ? data.cards : [];
+            adminData.charOrder = Array.isArray(data.charOrder) ? data.charOrder : [];
+            adminData.prizes = Array.isArray(data.prizes) ? data.prizes : [];
+            if (data.pleasureTown) {
+              adminData.pleasureTown = data.pleasureTown;
+            }
+            try { localStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify(adminData)); } catch (e) {}
+            renderDynamicBanners();
+            checkAutoGifts();
+            if (typeof renderStudentListView === "function" && currentStudentSubView !== "menu") {
+              renderStudentListView();
+            }
+            if (typeof renderPleasureTown === "function" && document.getElementById("pleasurePageArea") && document.getElementById("pleasurePageArea").style.display !== "none") {
+              renderPleasureTown();
+            }
+          }
+        })
+        .catch(function () {
+          if (!adminData.gachas.length) {
+            adminData.gachas = [{
+              id: "fallback_normal",
+              tabCategory: "レア",
+              subTab: "通常",
+              targetMode: "両方",
+              showCond: "常時",
+              title: "ノーマルガチャ",
+              pullCount: 10,
+              ssrRate: 0.9,
+              srRate: 2,
+              rRate: 97.1,
+              specialPullNums: "10",
+              g10SsrRate: 0.9,
+              g10SrRate: 99.1,
+              g10RRate: 0,
+              costGold: 3000,
+              desc: "SSR0.9% SR2% R97.1%\n10連目SR以上確定"
+            }];
+            renderDynamicBanners();
+          }
+        });
+    }
 setInterval(function () {
 if (document.visibilityState === "visible") {
 loadAdminConfig();
