@@ -3358,41 +3358,57 @@ toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
         });
     }
 
+    function expandPunctuationVariants(str) {
+      var list = [str];
+      if (str.indexOf("？") !== -1) list.push(str.replace(/？/g, "?"));
+      else if (str.indexOf("?") !== -1) list.push(str.replace(/\?/g, "？"));
+      return list;
+    }
+
     function buildPlusImageCandidates(cardName, branchSuffix) {
-      var nfc = String(cardName || "").normalize("NFC").trim();
-      var nfd = String(cardName || "").normalize("NFD").trim();
+      var raw = String(cardName || "").trim();
+      var nameVariants = expandPunctuationVariants(raw);
       var list = [];
-      if (branchSuffix === "A" || branchSuffix === "B") {
-        var sHalf = "(" + branchSuffix + ")";
-        var sFull = "（" + branchSuffix + "）";
-        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + sHalf + ".jpg"));
-        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + sHalf + ".jpg"));
-        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + sFull + ".jpg"));
-        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + sFull + ".jpg"));
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + sHalf + ".jpg"));
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sHalf + ".jpg"));
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + sFull + ".jpg"));
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sFull + ".jpg"));
-      } else {
-        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + ".jpg"));
-        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + ".jpg"));
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + ".jpg"));
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + ".jpg"));
-      }
-      list.push("./jpg_cards_thumb/" + encodeURIComponent(nfd + ".jpg"));
-      list.push("./jpg_cards/" + encodeURIComponent(nfd + ".jpg"));
+
+      nameVariants.forEach(function (nm) {
+        var nfd = nm.normalize("NFD");
+        var nfc = nm.normalize("NFC");
+        if (branchSuffix === "A" || branchSuffix === "B") {
+          var sFull = "（" + branchSuffix + "）";
+          var sHalf = "(" + branchSuffix + ")";
+          list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + sFull + ".jpg"));
+          list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + sFull + ".jpg"));
+          list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + sHalf + ".jpg"));
+          list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + sHalf + ".jpg"));
+          list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + sFull + ".jpg"));
+          list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sFull + ".jpg"));
+          list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + sHalf + ".jpg"));
+          list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sHalf + ".jpg"));
+        } else {
+          list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + ".jpg"));
+          list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + ".jpg"));
+          list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + ".jpg"));
+          list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + ".jpg"));
+        }
+      });
+      list.push("./jpg_cards_thumb/" + encodeURIComponent(raw.normalize("NFD") + ".jpg"));
+      list.push("./jpg_cards/" + encodeURIComponent(raw.normalize("NFD") + ".jpg"));
       return list;
     }
 
     function buildNormalImageCandidates(cardName) {
-      var nfc = String(cardName || "").normalize("NFC").trim();
-      var nfd = String(cardName || "").normalize("NFD").trim();
-      return [
-        "./jpg_cards_thumb/" + encodeURIComponent(nfd + ".jpg"),
-        "./jpg_cards_thumb/" + encodeURIComponent(nfc + ".jpg"),
-        "./jpg_cards/" + encodeURIComponent(nfd + ".jpg"),
-        "./jpg_cards/" + encodeURIComponent(nfc + ".jpg")
-      ];
+      var raw = String(cardName || "").trim();
+      var nameVariants = expandPunctuationVariants(raw);
+      var list = [];
+      nameVariants.forEach(function (nm) {
+        var nfd = nm.normalize("NFD");
+        var nfc = nm.normalize("NFC");
+        list.push("./jpg_cards_thumb/" + encodeURIComponent(nfd + ".jpg"));
+        list.push("./jpg_cards_thumb/" + encodeURIComponent(nfc + ".jpg"));
+        list.push("./jpg_cards/" + encodeURIComponent(nfd + ".jpg"));
+        list.push("./jpg_cards/" + encodeURIComponent(nfc + ".jpg"));
+      });
+      return list;
     }
 
     function setImgWithFallback(imgEl, candidates) {
@@ -3631,7 +3647,7 @@ filtered.sort(function (a, b) { return b.obtainedIdx - a.obtainedIdx; });
 } else {
 filtered.sort(function (a, b) { return a.order - b.order; });
 }
-      var perPage = 300;
+      var perPage = 200;
       var totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
       if (studentCurrentPage > totalPages) studentCurrentPage = totalPages;
       if (studentCurrentPage < 1) studentCurrentPage = 1;
