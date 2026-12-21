@@ -3365,21 +3365,21 @@ toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
       if (branchSuffix === "A" || branchSuffix === "B") {
         var sHalf = "(" + branchSuffix + ")";
         var sFull = "（" + branchSuffix + "）";
-        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + sHalf + ".jpg"));
         list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + sHalf + ".jpg"));
-        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + sFull + ".jpg"));
+        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + sHalf + ".jpg"));
         list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + sFull + ".jpg"));
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sHalf + ".jpg"));
+        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + sFull + ".jpg"));
         list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + sHalf + ".jpg"));
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sFull + ".jpg"));
+        list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sHalf + ".jpg"));
         list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + sFull + ".jpg"));
+        list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sFull + ".jpg"));
       } else {
-        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + ".jpg"));
         list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + ".jpg"));
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + ".jpg"));
+        list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + ".jpg"));
         list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + ".jpg"));
+        list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + ".jpg"));
       }
-      list.push("./jpg_cards_thumb/" + encodeURIComponent(nfc + ".jpg"));
+      list.push("./jpg_cards_thumb/" + encodeURIComponent(nfd + ".jpg"));
       list.push("./jpg_cards/" + encodeURIComponent(nfd + ".jpg"));
       return list;
     }
@@ -3388,8 +3388,8 @@ toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
       var nfc = String(cardName || "").normalize("NFC").trim();
       var nfd = String(cardName || "").normalize("NFD").trim();
       return [
-        "./jpg_cards_thumb/" + encodeURIComponent(nfc + ".jpg"),
         "./jpg_cards_thumb/" + encodeURIComponent(nfd + ".jpg"),
+        "./jpg_cards_thumb/" + encodeURIComponent(nfc + ".jpg"),
         "./jpg_cards/" + encodeURIComponent(nfd + ".jpg"),
         "./jpg_cards/" + encodeURIComponent(nfc + ".jpg")
       ];
