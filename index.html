@@ -693,6 +693,61 @@
       pointer-events: none;
       filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
     }
+    /* 左上：レアリティバッジ（N / N+ / R / R+ / SR / SR+ / SSR / SSR+） */
+    /* 左上：レアリティバッジ（N=青 / R=銅 / SR=銀 / SSR=金） */
+    .card-rar-badge {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      z-index: 3;
+      pointer-events: none;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+    }
+    .card-rar-badge.rar-N   { background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%); color: #ffffff; }
+    .card-rar-badge.rar-R   { background: linear-gradient(180deg, #d97706 0%, #92400e 55%, #b45309 100%); color: #fffbeb; }
+    .card-rar-badge.rar-SR  { background: linear-gradient(180deg, #f1f5f9 0%, #94a3b8 55%, #cbd5e1 100%); color: #0f172a; text-shadow: 0 1px 0 #ffffff; }
+    .card-rar-badge.rar-SSR { background: linear-gradient(180deg, #fef08a 0%, #eab308 50%, #ca8a04 100%); color: #422006; text-shadow: 0 1px 0 #fef9c3; }
+
+    /* 右下：覚醒星アイコン（白縁取り付き大きめSVG星2つ） */
+    .card-stars-badge {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      display: flex;
+      align-items: center;
+      gap: 0px;
+      z-index: 3;
+      pointer-events: none;
+      filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.85));
+    }
+    .card-stars-badge svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    /* 右上：親愛度突破ピンクハート（白縁取り付き） */
+    .limit-heart-badge {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+    }
     .limit-heart-badge svg {
       position: absolute;
       inset: 0;
@@ -3303,106 +3358,79 @@ toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
         });
     }
 
+    function expandPunctuationVariants(str) {
+      var list = [str];
+      if (str.indexOf("？") !== -1) list.push(str.replace(/？/g, "?"));
+      else if (str.indexOf("?") !== -1) list.push(str.replace(/\?/g, "？"));
+      return list;
+    }
+
     function buildPlusImageCandidates(cardName, branchSuffix) {
-      var nfc = String(cardName || "").normalize("NFC").trim();
-      var nfd = String(cardName || "").normalize("NFD").trim();
+      var raw = String(cardName || "").trim();
+      var nameVariants = expandPunctuationVariants(raw);
       var list = [];
-      if (branchSuffix === "A" || branchSuffix === "B") {
-        var sHalf = "(" + branchSuffix + ")";
-        var sFull = "（" + branchSuffix + "）";
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sHalf + ".jpg"));
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + sHalf + ".jpg"));
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sFull + ".jpg"));
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + sFull + ".jpg"));
-      } else {
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + ".jpg"));
-        list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + ".jpg"));
-      }
-      list.push("./jpg_cards/" + encodeURIComponent(nfd + ".jpg"));
-      list.push("./jpg_cards/" + encodeURIComponent(nfc + ".jpg"));
+
+      nameVariants.forEach(function (nm) {
+        var nfd = nm.normalize("NFD");
+        var nfc = nm.normalize("NFC");
+        if (branchSuffix === "A" || branchSuffix === "B") {
+          var sFull = "（" + branchSuffix + "）";
+          var sHalf = "(" + branchSuffix + ")";
+          list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + sFull + ".jpg"));
+          list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + sFull + ".jpg"));
+          list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + sHalf + ".jpg"));
+          list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + sHalf + ".jpg"));
+          list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + sFull + ".jpg"));
+          list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sFull + ".jpg"));
+          list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + sHalf + ".jpg"));
+          list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + sHalf + ".jpg"));
+        } else {
+          list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfd + ".jpg"));
+          list.push("./jpg_cards_plus_thumb/" + encodeURIComponent(nfc + ".jpg"));
+          list.push("./jpg_cards_plus/" + encodeURIComponent(nfd + ".jpg"));
+          list.push("./jpg_cards_plus/" + encodeURIComponent(nfc + ".jpg"));
+        }
+      });
+      list.push("./jpg_cards_thumb/" + encodeURIComponent(raw.normalize("NFD") + ".jpg"));
+      list.push("./jpg_cards/" + encodeURIComponent(raw.normalize("NFD") + ".jpg"));
       return list;
     }
 
     function buildNormalImageCandidates(cardName) {
-      var nfc = String(cardName || "").normalize("NFC").trim();
-      var nfd = String(cardName || "").normalize("NFD").trim();
-      return [
-        "./jpg_cards/" + encodeURIComponent(nfd + ".jpg"),
-        "./jpg_cards/" + encodeURIComponent(nfc + ".jpg")
-      ];
-    }
-
-    var _thumbDataUrlCache = {};
-    var _thumbQueue = [];
-    var _thumbActiveCount = 0;
-
-    function processNextThumbJob() {
-      if (_thumbActiveCount >= 6 || _thumbQueue.length === 0) return;
-      var job = _thumbQueue.shift();
-      if (!job || !job.imgEl) {
-        processNextThumbJob();
-        return;
-      }
-      _thumbActiveCount += 1;
-
-      var idx = 0;
-
-      var loader = new Image();
-      loader.decoding = "async";
-
-      function tryLoadCandidate() {
-        if (idx >= job.candidates.length) {
-          job.imgEl.style.visibility = "hidden";
-          _thumbActiveCount -= 1;
-          processNextThumbJob();
-          return;
-        }
-        var url = job.candidates[idx];
-        if (_thumbDataUrlCache[url]) {
-          job.imgEl.src = _thumbDataUrlCache[url];
-          _thumbActiveCount -= 1;
-          processNextThumbJob();
-          return;
-        }
-        loader.onload = function () {
-          try {
-            var targetW = 150;
-            var ratio = loader.naturalHeight / (loader.naturalWidth || 1);
-            var targetH = Math.max(1, Math.round(targetW * ratio));
-            var canvas = document.createElement("canvas");
-            canvas.width = targetW;
-            canvas.height = targetH;
-            var ctx = canvas.getContext("2d");
-            ctx.drawImage(loader, 0, 0, targetW, targetH);
-            var smallUrl = canvas.toDataURL("image/jpeg", 0.72);
-            _thumbDataUrlCache[url] = smallUrl;
-            job.imgEl.src = smallUrl;
-          } catch (e) {
-            _thumbDataUrlCache[url] = url;
-            job.imgEl.src = url;
-          }
-          _thumbActiveCount -= 1;
-          processNextThumbJob();
-        };
-        loader.onerror = function () {
-          idx += 1;
-          tryLoadCandidate();
-        };
-        loader.src = url;
-      }
-
-      tryLoadCandidate();
+      var raw = String(cardName || "").trim();
+      var nameVariants = expandPunctuationVariants(raw);
+      var list = [];
+      nameVariants.forEach(function (nm) {
+        var nfd = nm.normalize("NFD");
+        var nfc = nm.normalize("NFC");
+        list.push("./jpg_cards_thumb/" + encodeURIComponent(nfd + ".jpg"));
+        list.push("./jpg_cards_thumb/" + encodeURIComponent(nfc + ".jpg"));
+        list.push("./jpg_cards/" + encodeURIComponent(nfd + ".jpg"));
+        list.push("./jpg_cards/" + encodeURIComponent(nfc + ".jpg"));
+      });
+      return list;
     }
 
     function setImgWithFallback(imgEl, candidates) {
+      var idx = 0;
+      imgEl.loading = "lazy";
       imgEl.decoding = "async";
-      var firstUrl = candidates[0];
-      if (_thumbDataUrlCache[firstUrl]) {
-        imgEl.src = _thumbDataUrlCache[firstUrl];
-        return;
-      }
-      _thumbQueue.push({ imgEl: imgEl, candidates: candidates });
-      processNextThumbJob();
+      imgEl.onerror = function () {
+        idx += 1;
+        if (idx < candidates.length) {
+          imgEl.src = candidates[idx];
+        } else {
+          imgEl.onerror = null;
+          imgEl.style.display = "none";
+          if (imgEl.parentNode) {
+            var errLabel = document.createElement("div");
+            errLabel.textContent = imgEl.alt || "画像なし";
+            errLabel.style.cssText = "padding:26px 4px 18px; font-size:10px; font-weight:800; color:#fca5a5; text-align:center; word-break:break-all; line-height:1.25;";
+            imgEl.parentNode.appendChild(errLabel);
+          }
+        }
+      };
+      imgEl.src = candidates[0];
     }
 
     function expandOwnedUnits(cardMeta, totalOwnedCount) {
@@ -3619,7 +3647,7 @@ filtered.sort(function (a, b) { return b.obtainedIdx - a.obtainedIdx; });
 } else {
 filtered.sort(function (a, b) { return a.order - b.order; });
 }
-      var perPage = 300;
+      var perPage = 200;
       var totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
       if (studentCurrentPage > totalPages) studentCurrentPage = totalPages;
       if (studentCurrentPage < 1) studentCurrentPage = 1;
@@ -3643,12 +3671,28 @@ filtered.sort(function (a, b) { return a.order - b.order; });
           setImgWithFallback(img, candidates);
           cell.appendChild(img);
 
+          // 左上：レアリティ（N / N+ / R / R+ / SR / SR+ / SSR / SSR+）
+          var baseRar = String(item.rarityPlus || "R").replace("+", "");
+          var rarBadge = el("div", "card-rar-badge rar-" + baseRar, item.rarityPlus);
+          cell.appendChild(rarBadge);
+
+          // 右下：星2つ（白縁取り付きSVG：覚醒前は黄＋灰、覚醒後は黄＋黄）
+          var starsBadge = el("div", "card-stars-badge");
+          var starPath = '<path d="M12 2.4L14.9 8.3L21.4 9.2L16.7 13.8L17.8 20.3L12 17.2L6.2 20.3L7.3 13.8L2.6 9.2L9.1 8.3L12 2.4Z" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round" ';
+          var s1Svg = '<svg viewBox="0 0 24 24">' + starPath + 'fill="#facc15"/></svg>';
+          var s2Svg = '<svg viewBox="0 0 24 24">' + starPath + 'fill="' + (item.isAwakened ? '#facc15' : '#64748b') + '"/></svg>';
+          starsBadge.innerHTML = s1Svg + s2Svg;
+          cell.appendChild(starsBadge);
+
+          // 右上：親愛度突破ピンクハート（所持生徒で1〜5回の時のみ）
           if (currentStudentSubView === "owned" && item.limitBreak > 0) {
             var heartBadge = el("div", "limit-heart-badge");
             heartBadge.innerHTML = '<svg viewBox="0 0 28 28"><defs><linearGradient id="hbGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#ff85b3"/><stop offset="100%" stop-color="#ff1e70"/></linearGradient></defs><path d="M14 25.2C14 25.2 2.2 17.5 2.2 9.4C2.2 5.5 5.2 2.6 8.8 2.6C11.0 2.6 13.0 3.7 14 5.4C15.0 3.7 17.0 2.6 19.2 2.6C22.8 2.6 25.8 5.5 25.8 9.4C25.8 17.5 14 25.2 14 25.2Z" fill="url(#hbGrad)" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/></svg><span>' + String(item.limitBreak) + '</span>';
             cell.appendChild(heartBadge);
           }
-grid.appendChild(cell);
+
+          grid.appendChild(cell);
+
 });
 }
 if (pageBar) {
